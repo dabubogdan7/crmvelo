@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8" />
+  <title>Velocity Park – Inventar & POS offline</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <style>
+    body { background:#eceff1; font-family:'Segoe UI',sans-serif; }
+    .sidebar { height:100vh; width:260px; background:#2f3640; position:fixed; top:0; left:0; padding-top:20px; }
+    .sidebar h4 { color:#dcdde1; padding:0 20px; margin-bottom:20px; font-weight:600; }
+    .module-btn { display:flex; align-items:center; gap:.6rem; padding:12px 20px; margin:5px 10px;
+                  border-radius:8px; color:#dcdde1; text-decoration:none; font-weight:500; }
+    .module-btn:hover { background:#353b48; color:#fff; }
+    .content { margin-left:280px; padding:30px; }
+    .kpi-card { border-radius:12px; background:white; padding:20px; text-align:center; box-shadow:0 2px 8px rgba(0,0,0,0.08); }
+    .badge-status { font-size:0.8rem; }
+    .panel { background:white; border-radius:12px; padding:16px; box-shadow:0 2px 8px rgba(0,0,0,.08); }
+    .products { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:12px; }
+    .prod { border:1px solid #e5e7eb; border-radius:12px; padding:12px; background:#fff; text-align:left; cursor:pointer; }
+    .prod:hover { box-shadow:0 4px 12px rgba(0,0,0,.08); }
+    .sub { color:#64748b; font-size:.9rem; }
+    .mono { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace }
+    .table thead th { white-space:nowrap; }
+  </style>
+</head>
+<body>
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <h4>Velocity Park</h4>
+  <a href="dashboard.html" class="module-btn"><i class="bi bi-speedometer2"></i> Dashboard & KPIs</a>
+    <a href="rezervari.html" class="module-btn"><i class="bi bi-ticket-perforated"></i> Rezervări & Bilete</a>
+    <a href="membri.html" class="module-btn"><i class="bi bi-person-badge"></i> Membri & Abonamente</a>
+    <a href="clienti.html" class="module-btn"><i class="bi bi-people"></i> Clienți</a>
+    <a href="vanzari.html" class="module-btn"><i class="bi bi-cart-check"></i> POS & Vânzări</a>
+    <a href="event.html" class="module-btn"><i class="bi bi-calendar-event"></i> Evenimente & Show-uri</a>
+    <a href="#" class="module-btn"><i class="bi bi-joystick"></i> Timer Joacă</a>
+    <a href="mentenanta.html" class="module-btn"><i class="bi bi-tools"></i> Mentenanță</a>
+    <a href="siguranta.html" class="module-btn"><i class="bi bi-shield-check"></i> Siguranță & Incidente</a>
+    <a href="inventar.html" class="module-btn"><i class="bi bi-box-seam"></i> Inventar</a>
+    <a href="#" class="module-btn"><i class="bi bi-gear"></i> Setări</a>
+  </div>
+
+  <!-- Content -->
+  <div class="content">
+    <h1>Inventar & POS (offline) – Varianta simplă</h1>
+
+    <!-- KPIs -->
+    <div class="row g-3 mb-3">
+      <div class="col-md-3"><div class="kpi-card"><h6>Produse</h6><h2 id="kpiProducts">0</h2></div></div>
+      <div class="col-md-3"><div class="kpi-card"><h6>Stoc total bucăți</h6><h2 id="kpiStock">0</h2></div></div>
+      <div class="col-md-3"><div class="kpi-card"><h6>Vânzări azi</h6><h2 id="kpiSalesCount">0</h2></div></div>
+      <div class="col-md-3"><div class="kpi-card"><h6>Venit azi</h6><h2 id="kpiRevenueToday">0 RON</h2></div></div>
+    </div>
+
+    <!-- Toolbar -->
+    <div class="panel mb-3">
+      <div class="row g-2 align-items-end">
+        <div class="col-md-4">
+          <label class="form-label">Căutare produs</label>
+          <input id="search" class="form-control" placeholder="Caută după nume sau cod">
+        </div>
+        <div class="col-md-5">
+          <label class="form-label">Total vândut (din istoric)</label>
+          <div class="input-group">
+            <select id="range" class="form-select">
+              <option value="today">Azi</option>
+              <option value="yesterday">Ieri</option>
+              <option value="custom">Interval personalizat</option>
+            </select>
+            <input id="from" type="date" class="form-control">
+            <input id="to" type="date" class="form-control">
+            <button id="btnTotal" class="btn btn-primary"><i class="bi bi-cash-coin"></i> Calculează total</button>
+          </div>
+        </div>
+        <div class="col-md-3 text-end">
+          <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addModal"><i class="bi bi-plus-circle"></i> Adaugă produs</button>
+          <button class="btn btn-outline-secondary" id="btnExport"><i class="bi bi-download"></i></button>
+          <button class="btn btn-outline-secondary" id="btnImport"><i class="bi bi-upload"></i></button>
+          <button class="btn btn-outline-secondary" id="btnCSV"><i class="bi bi-filetype-csv"></i></button>
+          <div class="form-check d-inline-block ms-2">
+            <input class="form-check-input" type="checkbox" id="allowNeg" />
+            <label class="form-check-label" for="allowNeg">Stoc negativ</label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Listă produse -->
+    <div class="panel mb-3">
+      <div class="products" id="products"></div>
+    </div>
+
+    <!-- Coș & confirmare -->
+    <div class="panel mb-3">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h5 class="m-0">Coș</h5>
+        <div class="text-muted small">Click pe card adaugă 1 buc. • Dublu-click card = editezi produs</div>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle">
+          <thead class="table-light"><tr>
+            <th>Produs</th><th>Cod</th><th>Cant.</th><th>Preț</th><th>Total</th><th></th>
+          </tr></thead>
+          <tbody id="cartBody"></tbody>
+          <tfoot><tr><th colspan="4" class="text-end">Total coș</th>
+            <th id="cartTotal" class="mono">0.00</th><th></th></tr></tfoot>
+        </table>
+      </div>
+      <div class="d-flex gap-2">
+        <button id="btnConfirm" class="btn btn-success"><i class="bi bi-check2-square"></i> Confirmă vânzarea</button>
+        <button id="btnClearCart" class="btn btn-outline-danger"><i class="bi bi-x-circle"></i> Golește coș</button>
+      </div>
+    </div>
+
+    <!-- Istoric -->
+    <div class="panel">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h5 class="m-0">Istoric vânzări</h5>
+        <div class="small text-muted">Ștergerea vânzării **restituie stocul**.</div>
+      </div>
+      <div class="table-responsive" style="max-height:380px;overflow:auto;">
+        <table class="table table-sm table-hover align-middle">
+          <thead class="table-light">
+            <tr><th>Data</th><th>Articole</th><th class="text-end">Total</th><th></th></tr>
+          </thead>
+          <tbody id="salesBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Adaugă produs -->
+  <div class="modal fade" id="addModal" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content">
+      <form id="addForm">
+        <div class="modal-header"><h5 class="modal-title">Adaugă produs nou</h5></div>
+        <div class="modal-body row g-2">
+          <div class="col-md-4">
+            <label class="form-label">Cod</label>
+            <input id="pCode" class="form-control" required>
+          </div>
+          <div class="col-md-8">
+            <label class="form-label">Nume</label>
+            <input id="pName" class="form-control" required>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Preț (LEI)</label>
+            <input id="pPrice" type="number" min="0" step="0.01" class="form-control" required>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Stoc (buc)</label>
+            <input id="pStock" type="number" min="0" step="1" class="form-control" required>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-primary" type="submit">Salvează</button>
+          <button class="btn btn-secondary" data-bs-dismiss="modal" type="button">Închide</button>
+        </div>
+      </form>
+    </div></div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    // ---------- Persistence ----------
+    const PKEY = 'vp_inventory_v1';
+    const SKEY = 'vp_sales_v1';
+
+    const DEMO = [
+      {code:'40', name:'POM BAR ORIGINAL 50G', price:6, stock:20},
+      {code:'41', name:'POM BAR PUFULETI CASCAVAL 70G', price:5, stock:20},
+      {code:'66', name:'POPCORN SARE 80G', price:8, stock:30},
+      {code:'70', name:'COCA COLA DZ 0.33L', price:5, stock:24},
+      {code:'78', name:'COCA COLA 0.5L', price:8, stock:24},
+      {code:'79', name:'FANTA TROPICAL 0.5L', price:7, stock:24},
+      {code:'76', name:'SCHWEPPES BITTER LEMON 0.5L', price:8, stock:24},
+    ];
+
+    let DB = load(PKEY) || { products: DEMO };
+    let SALES = load(SKEY) || { items: [] };
+
+    function save(key, obj){ localStorage.setItem(key, JSON.stringify(obj)); }
+    function load(key){ try{ return JSON.parse(localStorage.getItem(key) || ''); }catch{ return null; } }
+    function persist(){ save(PKEY, DB); save(SKEY, SALES); renderAll(); }
+
+    // ---------- Helpers ----------
+    const money = v => (Number(v)||0).toFixed(2);
+    const productsEl = document.getElementById('products');
+    const cart = []; // {code, name, price, qty}
+
+    function addToCart(p){
+      const r = cart.find(x=>x.code===p.code);
+      if(r) r.qty += 1; else cart.push({code:p.code, name:p.name, price:p.price, qty:1});
+      renderCart();
+    }
+    function setQty(code, qty){ const r = cart.find(x=>x.code===code); if(!r) return; r.qty = Math.max(1, qty|0); renderCart(); }
+    function setPrice(code, pr){ const r = cart.find(x=>x.code===code); if(!r) return; r.price = Math.max(0, +pr||0); renderCart(); }
+    function rmCart(code){ const i=cart.findIndex(x=>x.code===code); if(i>-1) cart.splice(i,1); renderCart(); }
+    function totalCart(){ return cart.reduce((s,it)=>s+it.price*it.qty,0); }
+
+    // ---------- UI Products ----------
+    function renderProducts(list){
+      productsEl.innerHTML = '';
+      list.forEach(p=>{
+        const b = document.createElement('button');
+        b.className = 'prod';
+        b.innerHTML = `
+          <h6 class="mb-1">${p.name}</h6>
+          <div class="d-flex justify-content-between sub">
+            <span class="mono">COD ${p.code}</span>
+            <span>${money(p.price)} LEI • Stoc ${p.stock}</span>
+          </div>`;
+        b.onclick = ()=> addToCart(p);
+        b.ondblclick = ()=> editProduct(p.code);
+        productsEl.appendChild(b);
+      });
+    }
+
+    function editProduct(code){
+      const p = DB.products.find(x=>x.code===code); if(!p) return;
+      const name = prompt('Nume produs', p.name); if(name===null) return;
+      const price = +prompt('Preț', p.price); if(isNaN(price)) return;
+      const stock = parseInt(prompt('Stoc (bucăți)', p.stock),10);
+      Object.assign(p, { name, price:Math.max(0,price), stock:Math.max(0,stock) });
+      persist();
+    }
+
+    // ---------- UI Cart ----------
+    function renderCart(){
+      const tb = document.getElementById('cartBody'); tb.innerHTML='';
+      cart.forEach(it=>{
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${it.name}</td>
+          <td class="mono">${it.code}</td>
+          <td><input type="number" min="1" value="${it.qty}" class="form-control form-control-sm" style="width:90px"></td>
+          <td><input type="number" min="0" step="0.01" value="${money(it.price)}" class="form-control form-control-sm" style="width:120px"></td>
+          <td class="mono">${money(it.qty*it.price)}</td>
+          <td class="text-end"><button class="btn btn-sm btn-outline-danger">&times;</button></td>`;
+        tr.querySelectorAll('input')[0].addEventListener('input', e=> setQty(it.code, +e.target.value));
+        tr.querySelectorAll('input')[1].addEventListener('input', e=> setPrice(it.code, +e.target.value));
+        tr.querySelector('button').addEventListener('click', ()=> rmCart(it.code));
+        tb.appendChild(tr);
+      });
+      document.getElementById('cartTotal').textContent = money(totalCart());
+    }
+
+    // ---------- Confirm sale ----------
+    document.getElementById('btnConfirm').onclick = ()=>{
+      if(!cart.length) return alert('Coș gol.');
+      const allowNeg = document.getElementById('allowNeg').checked;
+      for(const it of cart){
+        const p = DB.products.find(x=>x.code===it.code);
+        if(!p) return alert('Produs inexistent: '+it.code);
+        if(!allowNeg && p.stock < it.qty) return alert(`Stoc insuficient la ${p.name} (stoc ${p.stock}, cerut ${it.qty}).`);
+      }
+      cart.forEach(it=>{
+        const p = DB.products.find(x=>x.code===it.code);
+        p.stock -= it.qty;
+      });
+      const sale = {
+        id: Date.now(),
+        ts: new Date().toISOString(),
+        items: cart.map(x=>({code:x.code, name:x.name, qty:x.qty, price:+x.price})),
+        total: +money(totalCart())
+      };
+      SALES.items.unshift(sale);
+      cart.splice(0,cart.length);
+      persist();
+    };
+
+    document.getElementById('btnClearCart').onclick = ()=>{ cart.splice(0,cart.length); renderCart(); };
+
+    // ---------- Sales history ----------
+    function renderSales(){
+      const tb = document.getElementById('salesBody'); tb.innerHTML='';
+      SALES.items.forEach(s=>{
+        const tr = document.createElement('tr');
+        const itemsText = s.items.map(i=>`${i.name} x${i.qty}`).join(', ');
+        tr.innerHTML = `
+          <td class="mono">${new Date(s.ts).toLocaleString()}</td>
+          <td>${itemsText}</td>
+          <td class="text-end mono">${money(s.total)} LEI</td>
+          <td class="text-end">
+            <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Șterge</button>
+          </td>`;
+        tr.querySelector('button').onclick = ()=> deleteSale(s.id);
+        tb.appendChild(tr);
+      });
+    }
+
+    function deleteSale(id){
+      const idx = SALES.items.findIndex(x=>x.id===id); if(idx<0) return;
+      const s = SALES.items[idx];
+      if(!confirm('Ștergi vânzarea și restitui stocul?')) return;
+      s.items.forEach(i=>{
+        const p = DB.products.find(x=>x.code===i.code);
+        if(p) p.stock += i.qty;
+      });
+      SALES.items.splice(idx,1);
+      persist();
+    }
+
+    // ---------- Search ----------
+    document.getElementById('search').addEventListener('input', ()=>{
+      const q = (search.value||'').toLowerCase().trim();
+      const list = !q ? DB.products : DB.products.filter(p => p.name.toLowerCase().includes(q) || p.code.includes(q));
+      renderProducts(list);
+    });
+
+    // ---------- Export / Import ----------
+    document.getElementById('btnExport').onclick = ()=>{
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(new Blob([JSON.stringify({DB, SALES})],{type:'application/json'}));
+      a.download='vp_backup.json'; a.click();
+    };
+    document.getElementById('btnImport').onclick = ()=>{
+      const i=document.createElement('input'); i.type='file'; i.accept='.json';
+      i.onchange = e=>{
+        const f=e.target.files[0]; if(!f) return;
+        const r=new FileReader();
+        r.onload=()=>{ try{
+          const all=JSON.parse(r.result);
+          if(all.DB?.products) DB=all.DB;
+          if(all.SALES?.items) SALES=all.SALES;
+          persist();
+        }catch{ alert('Fișier invalid'); } };
+        r.readAsText(f);
+      };
+      i.click();
+    };
+    document.getElementById('btnCSV').onclick = ()=>{
+      const headers = ['code','name','price','stock'];
+      const rows = DB.products.map(p=> headers.map(h=>String(p[h]??'').replaceAll('"','""')));
+      const csv = [headers.join(','), ...rows.map(r=>'"'+r.join('","')+'"')].join('\n');
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+      a.download='produse.csv'; a.click();
+    };
+
+    // ---------- Totals / KPIs ----------
+    function startOfDay(d){const x=new Date(d); x.setHours(0,0,0,0); return x;}
+    function endOfDay(d){const x=new Date(d); x.setHours(23,59,59,999); return x;}
+
+    function calcKPI(){
+      document.getElementById('kpiProducts').textContent = DB.products.length;
+      document.getElementById('kpiStock').textContent = DB.products.reduce((a,p)=>a+(p.stock|0),0);
+      const today0 = startOfDay(new Date()); const today1 = endOfDay(new Date());
+      const todays = SALES.items.filter(s=>{const t=new Date(s.ts); return t>=today0&&t<=today1;});
+      document.getElementById('kpiSalesCount').textContent = todays.length;
+      document.getElementById('kpiRevenueToday').textContent = money(todays.reduce((a,s)=>a+s.total,0)) + ' RON';
+    }
+
+    document.getElementById('range').addEventListener('change', ()=>{
+      const v = range.value;
+      const now = new Date();
+      if(v==='today'){ from.valueAsDate = now; to.valueAsDate = now; }
+      else if(v==='yesterday'){ const y=new Date(now); y.setDate(now.getDate()-1); from.valueAsDate=y; to.valueAsDate=y; }
+    });
+    document.getElementById('btnTotal').onclick = ()=>{
+      const v = range.value;
+      let f, t;
+      if(v==='today'){ const now=new Date(); f=startOfDay(now); t=endOfDay(now); }
+      else if(v==='yesterday'){ const y=new Date(); y.setDate(y.getDate()-1); f=startOfDay(y); t=endOfDay(y); }
+      else { if(!from.value||!to.value) return alert('Alege intervalul.'); f=startOfDay(new Date(from.value)); t=endOfDay(new Date(to.value)); }
+      const sum = SALES.items.filter(s=>{const d=new Date(s.ts); return d>=f && d<=t;})
+                             .reduce((a,s)=>a+s.total,0);
+      alert(`Total vândut în interval: ${money(sum)} LEI`);
+    };
+
+    // ---------- Add Product Modal ----------
+    document.getElementById('addForm').addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const code = document.getElementById('pCode').value.trim();
+      const name = document.getElementById('pName').value.trim();
+      const price = +document.getElementById('pPrice').value;
+      const stock = parseInt(document.getElementById('pStock').value,10);
+      if(!code || !name) return alert('Completează cod și nume.');
+      if(DB.products.some(p=>p.code===code)) return alert('Codul există deja.');
+      if(isNaN(price) || price<0 || isNaN(stock) || stock<0) return alert('Preț/Stoc invalide.');
+      DB.products.unshift({code, name, price, stock});
+      persist();
+      // reset + close
+      e.target.reset();
+      bootstrap.Modal.getInstance(document.getElementById('addModal')).hide();
+    });
+
+    // ---------- Render all ----------
+    function renderAll(){
+      renderProducts(DB.products);
+      renderCart();
+      renderSales();
+      calcKPI();
+    }
+
+    // Init default range (azi)
+    (function init(){
+      const now = new Date(); from.valueAsDate = now; to.valueAsDate = now;
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

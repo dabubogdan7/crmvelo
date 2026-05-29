@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <title>Velocity Park CRM - Rezervări & Bilete</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+  <style>
+    body { background:#eceff1; font-family:'Segoe UI',sans-serif; }
+    .sidebar { height:100vh; width:260px; background:#2f3640; position:fixed; top:0; left:0; padding-top:20px; }
+    .sidebar h4 { color:#dcdde1; padding:0 20px; margin-bottom:20px; font-weight:600; }
+    .module-btn { display:flex; align-items:center; padding:12px 20px; margin:5px 10px; border-radius:8px; color:#dcdde1; text-decoration:none; font-weight:500; }
+    .module-btn:hover { background:#353b48; color:#fff; }
+    .content { margin-left:280px; padding:30px; }
+    .kpi-card { border-radius:12px; background:white; padding:20px; text-align:center; box-shadow:0 2px 8px rgba(0,0,0,0.08); }
+    .toolbar button { margin:5px; }
+    .badge-status { font-size:0.8rem; }
+  </style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<div class="sidebar">
+  <h4>Velocity Park</h4>
+
+  <!-- 40 module buttons -->
+  <a href="dashboard.html" class="module-btn"><i class="bi bi-speedometer2"></i> Dashboard & KPIs</a>
+  <a href="rezervari.html" class="module-btn"><i class="bi bi-ticket-perforated"></i> Rezervări & Bilete</a>
+  <a href="membri.html" class="module-btn"><i class="bi bi-person-badge"></i> Membri & Abonamente</a>
+  <a href="clienti.html" class="module-btn"><i class="bi bi-people"></i> Clienți</a>
+  <a href="vanzari.html" class="module-btn"><i class="bi bi-cart-check"></i> POS & Vânzări</a>
+  <a href="event.html" class="module-btn"><i class="bi bi-calendar-event"></i> Evenimente & Show-uri</a>
+  <a href="timer.html" class="module-btn"><i class="bi bi-joystick"></i>Timer Joaca</a>
+  <a href="mentenanta.html" class="module-btn"><i class="bi bi-tools"></i> Mentenanță</a>
+  <a href="siguranta.html" class="module-btn"><i class="bi bi-shield-check"></i> Siguranță & Incidente</a>
+  <a href="inventar.html" class="module-btn"><i class="bi bi-box-seam"></i> Inventar</a>
+  <a href="furnizori.html" class="module-btn"><i class="bi bi-truck"></i> Furnizori</a>
+  <a href="#" class="module-btn"><i class="bi bi-gear"></i> Setări</a>
+</div>
+
+<!-- Content -->
+<div class="content">
+  <h1>Rezervări & Bilete</h1>
+
+  <!-- Toolbar -->
+  <div class="toolbar mb-3">
+    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#reservationModal">+ Rezervare</button>
+    <button class="btn btn-outline-primary btn-sm" onclick="exportCSV()">Export CSV</button>
+    <button class="btn btn-outline-success btn-sm" onclick="exportJSON()">Export JSON</button>
+    <button class="btn btn-outline-warning btn-sm" onclick="importJSON()">Import JSON</button>
+    <button class="btn btn-danger btn-sm" onclick="clearAll()">Șterge Toate</button>
+  </div>
+
+  <!-- KPIs -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-3"><div class="kpi-card"><h5>Total Rezervări</h5><h2 id="totalReservations">0</h2></div></div>
+    <div class="col-md-3"><div class="kpi-card"><h5>Bilete Check-in</h5><h2 id="checkedInCount">0</h2></div></div>
+    <div class="col-md-3"><div class="kpi-card"><h5>Bilete VIP</h5><h2 id="vipCount">0</h2></div></div>
+    <div class="col-md-3"><div class="kpi-card"><h5>Venit Total</h5><h2 id="totalRevenue">0 RON</h2></div></div>
+  </div>
+
+  <!-- Tabel Rezervări -->
+  <div class="card p-3">
+    <h5>Lista Rezervări</h5>
+    <table class="table table-sm table-hover">
+      <thead>
+        <tr>
+          <th>Nume</th><th>CNP</th><th>Email</th><th>Tip</th>
+          <th>Nr Bilete</th><th>Data Vizitei</th><th>Cod</th>
+          <th>Status</th><th>Acțiuni</th>
+        </tr>
+      </thead>
+      <tbody id="reservationTable"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- MODAL Rezervare -->
+<div class="modal fade" id="reservationModal"><div class="modal-dialog"><div class="modal-content">
+  <form onsubmit="saveReservation(event)">
+    <div class="modal-header"><h5 class="modal-title" id="modalTitle">Adaugă Rezervare</h5></div>
+    <div class="modal-body">
+      <input type="hidden" id="editId">
+      <input type="text" id="clientName" placeholder="Nume client" class="form-control mb-2" required>
+      <input type="text" id="clientCnp" placeholder="CNP (13 cifre)" class="form-control mb-2" required>
+      <input type="email" id="clientEmail" placeholder="Email client" class="form-control mb-2" required>
+      <select id="ticketType" class="form-control mb-2">
+        <option value="Standard">Standard (50 RON)</option>
+        <option value="VIP">VIP (100 RON)</option>
+        <option value="Family">Family (150 RON)</option>
+        <option value="Abonament">Abonament (300 RON)</option>
+      </select>
+      <input type="number" id="ticketCount" placeholder="Nr. bilete" class="form-control mb-2" min="1" required>
+      <input type="date" id="visitDate" class="form-control mb-2" required>
+    </div>
+    <div class="modal-footer">
+      <button type="submit" class="btn btn-primary">Salvează</button>
+      <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Închide</button>
+    </div>
+  </form>
+</div></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  // ---------------- DATA INIT ----------------
+  function initData(data){
+    return { reservations: data?.reservations || [] };
+  }
+  let db = initData(JSON.parse(localStorage.getItem("reservationsDB")));
+  function saveData(){ localStorage.setItem("reservationsDB",JSON.stringify(db)); renderUI(); }
+
+  // ---------------- HELPERS ----------------
+  function genCode(){ return "B-" + Math.random().toString(36).substr(2,8).toUpperCase(); }
+  function getPrice(type){
+    switch(type){
+      case "VIP": return 100;
+      case "Family": return 150;
+      case "Abonament": return 300;
+      default: return 50;
+    }
+  }
+
+  // ---------------- RENDER ----------------
+  function renderUI(){
+    // KPIs
+    document.getElementById("totalReservations").textContent=db.reservations.length;
+    document.getElementById("checkedInCount").textContent=db.reservations.filter(r=>r.status==="Check-in").length;
+    document.getElementById("vipCount").textContent=db.reservations.filter(r=>r.type==="VIP").length;
+    let revenue=db.reservations.reduce((sum,r)=>sum+r.total,0);
+    document.getElementById("totalRevenue").textContent=revenue+" RON";
+
+    // Tabel
+    let tbody=document.getElementById("reservationTable"); tbody.innerHTML="";
+    db.reservations.forEach(r=>{
+      let tr=document.createElement("tr");
+      tr.innerHTML=`
+        <td>${r.name}</td>
+        <td>${r.cnp}</td>
+        <td>${r.email}</td>
+        <td>${r.type}</td>
+        <td>${r.count}</td>
+        <td>${r.date}</td>
+        <td>${r.code}</td>
+        <td><span class="badge bg-${r.status==="Check-in"?"success":"secondary"} badge-status">${r.status}</span></td>
+        <td>
+          <button class="btn btn-sm btn-info" onclick="editReservation(${r.id})">Edit</button>
+          <button class="btn btn-sm btn-danger" onclick="deleteReservation(${r.id})">Del</button>
+          <button class="btn btn-sm btn-success" onclick="checkIn(${r.id})">Check-in</button>
+        </td>`;
+      tbody.appendChild(tr);
+    });
+  }
+
+  // ---------------- CRUD ----------------
+  function saveReservation(e){
+    e.preventDefault();
+    let id=document.getElementById("editId").value;
+    let name=document.getElementById("clientName").value.trim();
+    let cnp=document.getElementById("clientCnp").value.trim();
+    let email=document.getElementById("clientEmail").value.trim();
+    let type=document.getElementById("ticketType").value;
+    let count=+document.getElementById("ticketCount").value;
+    let date=document.getElementById("visitDate").value;
+    if(!name||!email||count<=0||!date) return alert("Date invalide!");
+    if(cnp.length!==13 || !/^\d+$/.test(cnp)) return alert("CNP invalid!");
+    if(new Date(date)<new Date().setHours(0,0,0,0)) return alert("Data vizitei trebuie să fie în viitor!");
+
+    let total=getPrice(type)*count;
+
+    if(id){ // edit
+      let r=db.reservations.find(r=>r.id==id);
+      Object.assign(r,{name,cnp,email,type,count,date,total});
+    } else { // new
+      db.reservations.push({
+        id:Date.now(), name, cnp, email, type, count, date,
+        code:genCode(), total, status:"Rezervat"
+      });
+    }
+    saveData();
+    bootstrap.Modal.getInstance(document.getElementById("reservationModal")).hide();
+    e.target.reset();
+    document.getElementById("editId").value="";
+    document.getElementById("modalTitle").textContent="Adaugă Rezervare";
+
+    // Adaug client și în clientsDB
+    let clients = JSON.parse(localStorage.getItem("clientsDB")) || [];
+    if(!clients.find(c=>c.cnp===cnp)){
+      clients.push({id:Date.now(), name, cnp, email});
+      localStorage.setItem("clientsDB", JSON.stringify(clients));
+    }
+  }
+
+  function editReservation(id){
+    let r=db.reservations.find(r=>r.id==id);
+    document.getElementById("editId").value=r.id;
+    document.getElementById("clientName").value=r.name;
+    document.getElementById("clientCnp").value=r.cnp;
+    document.getElementById("clientEmail").value=r.email;
+    document.getElementById("ticketType").value=r.type;
+    document.getElementById("ticketCount").value=r.count;
+    document.getElementById("visitDate").value=r.date;
+    document.getElementById("modalTitle").textContent="Editează Rezervare";
+    new bootstrap.Modal(document.getElementById("reservationModal")).show();
+  }
+
+  function deleteReservation(id){ db.reservations=db.reservations.filter(r=>r.id!=id); saveData(); }
+  function checkIn(id){ let r=db.reservations.find(r=>r.id==id); if(r) r.status="Check-in"; saveData(); }
+
+  // ---------------- Export/Import ----------------
+  function exportCSV(){
+    let csv="Nume,CNP,Email,Tip,NumarBilete,Data,Cod,Total,Status\n"+
+      db.reservations.map(r=>`${r.name},${r.cnp},${r.email},${r.type},${r.count},${r.date},${r.code},${r.total},${r.status}`).join("\n");
+    let a=document.createElement("a");
+    a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));
+    a.download="rezervari.csv"; a.click();
+  }
+  function exportJSON(){
+    let a=document.createElement("a");
+    a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:"application/json"}));
+    a.download="rezervari.json"; a.click();
+  }
+  function importJSON(){
+    let i=document.createElement("input"); i.type="file"; i.accept=".json";
+    i.onchange=e=>{ let r=new FileReader(); r.onload=()=>{ db=initData(JSON.parse(r.result)); saveData(); };
+      r.readAsText(e.target.files[0]); }; i.click();
+  }
+  function clearAll(){ if(confirm("Ștergi toate rezervările?")){ db=initData({}); saveData(); } }
+
+  // Init
+  renderUI();
+</script>
+</body>
+</html>

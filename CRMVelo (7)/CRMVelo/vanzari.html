@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <title>Velocity Park CRM – POS & Vânzări</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <!-- Bootstrap + Icons -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css"/>
+  <style>
+    body { background:#eceff1; font-family:'Segoe UI',sans-serif; }
+    .sidebar { height:100vh; width:260px; background:#2f3640; position:fixed; top:0; left:0; padding-top:20px; }
+    .sidebar h4 { color:#dcdde1; padding:0 20px; margin-bottom:20px; font-weight:600; }
+    .module-btn{ display:flex; align-items:center; padding:12px 20px; margin:5px 10px; border-radius:8px; color:#dcdde1; text-decoration:none; font-weight:500;}
+    .module-btn:hover{ background:#353b48; color:#fff; }
+    .content{ margin-left:280px; padding:20px; }
+    .kpi-card{ border-radius:12px; background:#fff; padding:16px; text-align:center; box-shadow:0 2px 8px rgba(0,0,0,0.08); }
+    .panel{ background:#fff; border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,0.08); padding:12px; }
+    .toolbar button, .toolbar .form-control, .toolbar .form-select { margin:4px; }
+    .table-sm td, .table-sm th{ vertical-align:middle; }
+    .totals h5{ margin:6px 0; }
+    .pill{ font-size:.8rem; }
+    .right-col{ min-width:320px; }
+    .cart-note{ min-height:38px; }
+    .text-mono{ font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono","Courier New", monospace; }
+  </style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<!-- Sidebar -->
+<div class="sidebar">
+  <h4>Velocity Park</h4>
+
+  <!-- 40 module buttons -->
+  <a href="dashboard.html" class="module-btn"><i class="bi bi-speedometer2"></i> Dashboard & KPIs</a>
+  <a href="rezervari.html" class="module-btn"><i class="bi bi-ticket-perforated"></i> Rezervări & Bilete</a>
+  <a href="membri.html" class="module-btn"><i class="bi bi-person-badge"></i> Membri & Abonamente</a>
+  <a href="clienti.html" class="module-btn"><i class="bi bi-people"></i> Clienți</a>
+  <a href="vanzari.html" class="module-btn"><i class="bi bi-cart-check"></i> POS & Vânzări</a>
+  <a href="event.html" class="module-btn"><i class="bi bi-calendar-event"></i> Evenimente & Show-uri</a>
+  <a href="timer.html" class="module-btn"><i class="bi bi-joystick"></i>Timer Joaca</a>
+  <a href="mentenanta.html" class="module-btn"><i class="bi bi-tools"></i> Mentenanță</a>
+  <a href="siguranta.html" class="module-btn"><i class="bi bi-shield-check"></i> Siguranță & Incidente</a>
+  <a href="inventar.html" class="module-btn"><i class="bi bi-box-seam"></i> Inventar</a>
+  <a href="furnizori.html" class="module-btn"><i class="bi bi-truck"></i> Furnizori</a>
+  <a href="#" class="module-btn"><i class="bi bi-gear"></i> Setări</a>
+</div>
+<div class="content">
+  <h1 class="mb-2">POS & Vânzări</h1>
+
+  <!-- Toolbar de tura / rapoarte -->
+  <div class="toolbar d-flex flex-wrap align-items-center panel mb-3">
+    <button class="btn btn-success btn-sm" onclick="openShiftModal()"><i class="bi bi-door-open"></i> Deschide tură</button>
+    <button class="btn btn-outline-secondary btn-sm" onclick="cashInOut(true)"><i class="bi bi-cash-coin"></i> Cash In</button>
+    <button class="btn btn-outline-secondary btn-sm" onclick="cashInOut(false)"><i class="bi bi-cash-coin"></i> Cash Out</button>
+    <button class="btn btn-danger btn-sm" onclick="closeShiftModal()"><i class="bi bi-door-closed"></i> Închide tură</button>
+    <button class="btn btn-outline-dark btn-sm" onclick="showZReport()"><i class="bi bi-receipt"></i> Raport Z</button>
+    <button class="btn btn-outline-primary btn-sm" onclick="exportSalesCSV()"><i class="bi bi-filetype-csv"></i> Export vânzări</button>
+    <button class="btn btn-outline-success btn-sm" onclick="exportPOSJSON()"><i class="bi bi-filetype-json"></i> Export JSON</button>
+    <button class="btn btn-outline-warning btn-sm" onclick="importPOSJSON()"><i class="bi bi-cloud-arrow-down"></i> Import JSON</button>
+    <button class="btn btn-outline-secondary btn-sm" onclick="backupAll()"><i class="bi bi-archive"></i> Backup all</button>
+    <button class="btn btn-outline-secondary btn-sm" onclick="restoreAll()"><i class="bi bi-upload"></i> Restore all</button>
+    <div class="form-check form-switch ms-auto">
+      <input class="form-check-input" type="checkbox" id="trainingSwitch" onchange="toggleTraining(this)">
+      <label class="form-check-label" for="trainingSwitch">Training Mode</label>
+    </div>
+  </div>
+
+  <div class="row g-3">
+    <!-- Catalog -->
+    <div class="col-lg-4">
+      <div class="panel mb-3">
+        <div class="d-flex align-items-center">
+          <input id="scanInput" class="form-control form-control-sm me-2" placeholder="Scan/cod/nume produs (Enter pentru adăugare)" onkeydown="scanKey(event)">
+          <button class="btn btn-sm btn-primary" onclick="scanAdd()"><i class="bi bi-upc-scan"></i></button>
+        </div>
+        <div class="d-flex mt-2">
+          <input id="catalogSearch" class="form-control form-control-sm me-2" placeholder="Caută în catalog..." oninput="renderCatalog()">
+          <select id="catFilter" class="form-select form-select-sm" onchange="renderCatalog()">
+            <option value="">Toate categoriile</option>
+          </select>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <strong>Catalog produse</strong>
+          <div>
+            <button class="btn btn-sm btn-outline-primary" onclick="openProductModal()"><i class="bi bi-plus-circle"></i></button>
+            <button class="btn btn-sm btn-outline-secondary" onclick="exportProductsCSV()"><i class="bi bi-filetype-csv"></i></button>
+            <button class="btn btn-sm btn-outline-secondary" onclick="importProductsJSON()"><i class="bi bi-cloud-arrow-down"></i></button>
+            <button class="btn btn-sm btn-outline-secondary" onclick="generateLabels()"><i class="bi bi-upc"></i></button>
+          </div>
+        </div>
+        <div class="table-responsive" style="max-height: 420px; overflow:auto;">
+          <table class="table table-sm table-hover align-middle">
+            <thead class="table-light"><tr><th>Cod</th><th>Nume</th><th>Cat</th><th>Preț</th><th>TVA</th><th>Stoc</th><th></th></tr></thead>
+            <tbody id="catalogTable"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="panel mt-3">
+        <strong>Reguli promo / bundle</strong>
+        <div class="mt-2">
+          <button class="btn btn-sm btn-outline-primary" onclick="openCouponModal()">Cupon</button>
+          <button class="btn btn-sm btn-outline-primary" onclick="openPromoModal()">Regulă promo</button>
+          <button class="btn btn-sm btn-outline-primary" onclick="openBundleModal()">Bundle</button>
+          <button class="btn btn-sm btn-outline-dark" onclick="applyPromosNow()">Aplică promo la coș</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Coș -->
+    <div class="col-lg-5">
+      <div class="panel">
+        <div class="d-flex justify-content-between align-items-center">
+          <strong>Coș</strong>
+          <div>
+            <button class="btn btn-sm btn-outline-secondary" onclick="clearCart()">Golește</button>
+            <button class="btn btn-sm btn-outline-secondary" onclick="saveDraft()">Salvează draft</button>
+            <button class="btn btn-sm btn-outline-secondary" onclick="openDrafts()">Deschide draft</button>
+          </div>
+        </div>
+        <div class="table-responsive mt-2" style="max-height:330px; overflow:auto;">
+          <table class="table table-sm table-hover align-middle">
+            <thead class="table-light">
+              <tr><th>Produs</th><th>Qty</th><th>Preț</th><th>Disc</th><th>Total</th><th></th></tr>
+            </thead>
+            <tbody id="cartTable"></tbody>
+          </table>
+        </div>
+
+        <div class="row g-2">
+          <div class="col-4">
+            <div class="input-group input-group-sm">
+              <span class="input-group-text">Cupon</span>
+              <input id="couponCode" class="form-control">
+              <button class="btn btn-outline-primary" onclick="applyCoupon()">Aplică</button>
+              <button class="btn btn-outline-secondary" onclick="removeCoupon()">X</button>
+            </div>
+          </div>
+          <div class="col-4">
+            <div class="input-group input-group-sm">
+              <span class="input-group-text">% Coș</span>
+              <input id="cartDiscPct" type="number" class="form-control" value="0" min="0" max="100">
+              <button class="btn btn-outline-primary" onclick="applyCartDiscPct()">Set</button>
+            </div>
+          </div>
+          <div class="col-4">
+            <div class="input-group input-group-sm">
+              <span class="input-group-text">RON Coș</span>
+              <input id="cartDiscRon" type="number" class="form-control" value="0" min="0">
+              <button class="btn btn-outline-primary" onclick="applyCartDiscRon()">Set</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-2 mt-1">
+          <div class="col-8">
+            <div class="input-group input-group-sm">
+              <span class="input-group-text">Membru</span>
+              <input id="memberKey" class="form-control" placeholder="CNP / cod card">
+              <button class="btn btn-outline-primary" onclick="attachMember()">Atașează</button>
+              <button class="btn btn-outline-secondary" onclick="detachMember()">Remove</button>
+            </div>
+          </div>
+          <div class="col-4">
+            <div class="input-group input-group-sm">
+              <span class="input-group-text">Tip</span>
+              <select id="templateSel" class="form-select">
+                <option value="detailed">Detaliat</option>
+                <option value="minimal">Minimal</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <textarea id="cartNote" class="form-control form-control-sm mt-2 cart-note" placeholder="Notă internă pe bon (audit)..."></textarea>
+
+        <div class="mt-2">
+          <button class="btn btn-sm btn-outline-secondary" onclick="addTip()"><i class="bi bi-emoji-smile"></i> Tip/Bacșiș</button>
+          <button class="btn btn-sm btn-outline-secondary" onclick="roundTotal()"><i class="bi bi-slash"></i> Rotunjire</button>
+          <button class="btn btn-sm btn-outline-secondary" onclick="overridePriceModal()"><i class="bi bi-key"></i> Override preț</button>
+          <button class="btn btn-sm btn-outline-secondary" onclick="setManagerPIN()"><i class="bi bi-shield-lock"></i> Setează PIN</button>
+          <button class="btn btn-sm btn-outline-secondary" onclick="openGiftcardModal()"><i class="bi bi-gift"></i> Gift card</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Total & Plăți -->
+    <div class="col-lg-3 right-col">
+      <div class="panel">
+        <div class="d-flex justify-content-between align-items-center">
+          <strong>Totalizator</strong>
+          <div class="d-flex align-items-center">
+            <span class="me-1">Monedă</span>
+            <select id="currencySel" class="form-select form-select-sm" style="width:100px" onchange="recalcTotals()">
+              <option>RON</option><option>EUR</option>
+            </select>
+          </div>
+        </div>
+        <div class="totals mt-2 text-mono">
+          <h5>Subtotal: <span id="tSub">0.00</span></h5>
+          <div class="small text-muted">Discount linii: <span id="tLineDisc">0.00</span> • Discount coș: <span id="tCartDisc">0.00</span></div>
+          <h5>TVA: <span id="tVAT">0.00</span></h5>
+          <h4>Total: <span id="tTotal">0.00</span> <span id="tCur">RON</span></h4>
+          <div class="small">Membru: <span id="memPill" class="badge bg-secondary pill">none</span> • Cupon: <span id="coupPill" class="badge bg-secondary pill">none</span></div>
+          <div class="small">Bon mediu azi: <span id="avgTicket">0.00</span> RON • Bonuri azi: <span id="countToday">0</span></div>
+        </div>
+        <hr class="my-2"/>
+        <div class="input-group input-group-sm mb-1">
+          <span class="input-group-text">Cash</span>
+          <input id="payCash" type="number" class="form-control" value="0" min="0" oninput="recalcChange()">
+        </div>
+        <div class="input-group input-group-sm mb-1">
+          <span class="input-group-text">Card</span>
+          <input id="payCard" type="number" class="form-control" value="0" min="0">
+        </div>
+        <div class="input-group input-group-sm mb-2">
+          <span class="input-group-text">Voucher</span>
+          <input id="payVouch" type="number" class="form-control" value="0" min="0">
+        </div>
+        <div class="d-flex justify-content-between">
+          <div>Rest: <strong class="text-mono" id="restOut">0.00</strong></div>
+          <div class="text-muted">Curs EUR: <span id="eurRate">5.00</span></div>
+        </div>
+        <div class="mt-2 d-grid gap-2">
+          <button class="btn btn-success btn-sm" onclick="finalizeSale('OK')"><i class="bi bi-check2-circle"></i> Finalizează</button>
+          <button class="btn btn-outline-warning btn-sm" onclick="finalizeSale('PARTIAL')"><i class="bi bi-hourglass-split"></i> Parțial</button>
+          <button class="btn btn-outline-secondary btn-sm" onclick="printReceipt()"><i class="bi bi-printer"></i> Tipărește bon</button>
+          <button class="btn btn-outline-secondary btn-sm" onclick="emailReceipt()"><i class="bi bi-envelope"></i> Email bon (mock)</button>
+          <button class="btn btn-outline-danger btn-sm" onclick="cancelCart()"><i class="bi bi-x-circle"></i> Anulează coș</button>
+        </div>
+      </div>
+
+      <div class="panel mt-3">
+        <strong>Post-vânzare</strong>
+        <div class="input-group input-group-sm mt-2">
+          <span class="input-group-text">Bon ID</span>
+          <input id="lookupSaleId" class="form-control">
+          <button class="btn btn-outline-primary" onclick="lookupSale()">Caută</button>
+        </div>
+        <div class="mt-2 d-grid gap-2">
+          <button class="btn btn-outline-primary btn-sm" onclick="openRefundModal()"><i class="bi bi-arrow-counterclockwise"></i> Retur parțial</button>
+          <button class="btn btn-outline-danger btn-sm" onclick="cancelSaleModal()"><i class="bi bi-slash-circle"></i> Anulează bon</button>
+          <button class="btn btn-outline-dark btn-sm" onclick="showExceptions()"><i class="bi bi-exclamation-triangle"></i> Excepții</button>
+          <button class="btn btn-outline-secondary btn-sm" onclick="openDevTools()"><i class="bi bi-tools"></i> Dev Tools</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======= MODALS ======= -->
+<!-- Product -->
+<div class="modal fade" id="productModal" tabindex="-1">
+  <div class="modal-dialog"><div class="modal-content">
+    <form id="productForm" onsubmit="saveProduct(event)">
+      <div class="modal-header"><h5 class="modal-title" id="productTitle">Produs nou</h5></div>
+      <div class="modal-body row g-2">
+        <input type="hidden" id="prodId"/>
+        <div class="col-6"><label class="form-label">Cod</label><input id="prodCode" class="form-control" required></div>
+        <div class="col-6"><label class="form-label">Categorie</label><input id="prodCat" class="form-control" required></div>
+        <div class="col-12"><label class="form-label">Nume</label><input id="prodName" class="form-control" required></div>
+        <div class="col-4"><label class="form-label">Preț</label><input id="prodPrice" type="number" class="form-control" min="0" value="0" required></div>
+        <div class="col-4"><label class="form-label">TVA (%)</label><input id="prodVAT" type="number" class="form-control" min="0" max="100" value="19" required></div>
+        <div class="col-4"><label class="form-label">Stoc</label><input id="prodStock" type="number" class="form-control" value="0"></div>
+        <div class="col-6"><label class="form-label">Min Stoc</label><input id="prodMin" type="number" class="form-control" value="0"></div>
+        <div class="col-6 form-check mt-4 ms-2">
+          <input id="prodActive" class="form-check-input" type="checkbox" checked>
+          <label class="form-check-label">Activ</label>
+        </div>
+        <div class="col-12 form-check ms-2">
+          <input id="prodAllowNeg" class="form-check-input" type="checkbox">
+          <label class="form-check-label">Permite stoc negativ</label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" type="submit">Salvează</button>
+        <button class="btn btn-secondary" data-bs-dismiss="modal" type="button">Închide</button>
+      </div>
+    </form>
+  </div></div>
+</div>
+
+<!-- Coupon -->
+<div class="modal fade" id="couponModal" tabindex="-1">
+  <div class="modal-dialog"><div class="modal-content">
+    <form onsubmit="saveCoupon(event)">
+      <div class="modal-header"><h5 class="modal-title">Cupon</h5></div>
+      <div class="modal-body row g-2">
+        <div class="col-6"><label class="form-label">Cod</label><input id="cCode" class="form-control" required></div>
+        <div class="col-6">
+          <label class="form-label">Tip</label>
+          <select id="cType" class="form-select"><option value="PERCENT">%</option><option value="AMOUNT">RON</option></select>
+        </div>
+        <div class="col-6"><label class="form-label">Valoare</label><input id="cValue" type="number" class="form-control" min="0" value="10" required></div>
+        <div class="col-6"><label class="form-label">Max utilizări</label><input id="cMax" type="number" class="form-control" value="100"></div>
+        <div class="col-6"><label class="form-label">De la</label><input id="cFrom" type="date" class="form-control" value=""></div>
+        <div class="col-6"><label class="form-label">Până la</label><input id="cTo" type="date" class="form-control" value=""></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" type="submit">Salvează</button>
+        <button class="btn btn-secondary" data-bs-dismiss="modal" type="button">Închide</button>
+      </div>
+    </form>
+  </div></div>
+</div>
+
+<!-- Promo -->
+<div class="modal fade" id="promoModal" tabindex="-1">
+  <div class="modal-dialog"><div class="modal-content">
+    <form onsubmit="savePromo(event)">
+      <div class="modal-header"><h5 class="modal-title">Regulă promo</h5></div>
+      <div class="modal-body row g-2">
+        <div class="col-6"><label class="form-label">Interval orar (ex 12-14)</label><input id="pHours" class="form-control"></div>
+        <div class="col-6"><label class="form-label">Categorie (opțional)</label><input id="pCat" class="form-control"></div>
+        <div class="col-6"><label class="form-label">Discount (%)</label><input id="pPercent" type="number" class="form-control" min="0" max="100" value="10"></div>
+        <div class="col-6"><label class="form-label">Nume regulă</label><input id="pName" class="form-control" placeholder="Happy hour"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" type="submit">Salvează</button>
+        <button class="btn btn-secondary" data-bs-dismiss="modal" type="button">Închide</button>
+      </div>
+    </form>
+  </div></div>
+</div>
+
+<!-- Bundle -->
+<div class="modal fade" id="bundleModal" tabindex="-1">
+  <div class="modal-dialog"><div class="modal-content">
+    <form onsubmit="saveBundle(event)">
+      <div class="modal-header"><h5 class="modal-title">Bundle</h5></div>
+      <div class="modal-body row g-2">
+        <div class="col-12"><label class="form-label">Nume bundle</label><input id="bName" class="form-control" required></div>
+        <div class="col-6"><label class="form-label">Preț bundle</label><input id="bPrice" type="number" class="form-control" min="0" value="0"></div>
+        <div class="col-6"><label class="form-label">TVA (%)</label><input id="bVAT" type="number" class="form-control" min="0" max="100" value="9"></div>
+        <div class="col-12"><small>Vor fi incluse actualele linii din coș ca rețetă.</small></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" type="submit">Salvează</button>
+        <button class="btn btn-secondary" data-bs-dismiss="modal" type="button">Închide</button>
+      </div>
+    </form>
+  </div></div>
+</div>
+
+<!-- Override price -->
+<div class="modal fade" id="overrideModal" tabindex="-1">
+  <div class="modal-dialog"><div class="modal-content">
+    <form onsubmit="submitOverride(event)">
+      <div class="modal-header"><h5 class="modal-title">Override preț (PIN manager)</h5></div>
+      <div class="modal-body row g-2">
+        <div class="col-12"><label class="form-label">ID linie</label><input id="ovLine" type="number" class="form-control" required></div>
+        <div class="col-6"><label class="form-label">Preț nou</label><input id="ovPrice" type="number" class="form-control" min="0" required></div>
+        <div class="col-6"><label class="form-label">PIN</label><input id="ovPIN" type="password" class="form-control" required></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" type="submit">Aplică</button>
+        <button class="btn btn-secondary" data-bs-dismiss="modal" type="button">Închide</button>
+      </div>
+    </form>
+  </div></div>
+</div>
+
+<!-- Giftcard -->
+<div class="modal fade" id="giftModal" tabindex="-1">
+  <div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title">Gift card</h5></div>
+    <div class="modal-body">
+      <div class="input-group input-group-sm mb-2">
+        <span class="input-group-text">Cod</span>
+        <input id="gcCode" class="form-control">
+        <button class="btn btn-outline-secondary" onclick="gcGenerate()">Generează</button>
+      </div>
+      <div class="input-group input-group-sm mb-2">
+        <span class="input-group-text">Sumă</span>
+        <input id="gcSum" type="number" class="form-control" min="0" value="100">
+        <button class="btn btn-outline-primary" onclick="gcIssue()">Emite/Reîncarcă</button>
+      </div>
+      <div class="input-group input-group-sm">
+        <span class="input-group-text">Redeem</span>
+        <input id="gcRedeem" type="number" class="form-control" min="0" value="50">
+        <button class="btn btn-outline-success" onclick="gcUse()">Folosește pe bon</button>
+      </div>
+      <div class="small mt-2" id="gcInfo"></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal" type="button">Închide</button></div>
+  </div></div>
+</div>
+
+<!-- Shift open/close -->
+<div class="modal fade" id="shiftModal" tabindex="-1">
+  <div class="modal-dialog"><div class="modal-content">
+    <form onsubmit="submitOpenShift(event)">
+      <div class="modal-header"><h5 class="modal-title">Deschidere tură</h5></div>
+      <div class="modal-body">
+        <label class="form-label">Sold inițial cash</label>
+        <input id="shiftCashOpen" type="number" class="form-control" min="0" value="0">
+      </div>
+      <div class="modal-footer"><button class="btn btn-primary" type="submit">Deschide</button>
+        <button class="btn btn-secondary" data-bs-dismiss="modal" type="button">Anulează</button></div>
+    </form>
+  </div></div>
+</div>
+
+<div class="modal fade" id="shiftCloseModal" tabindex="-1">
+  <div class="modal-dialog"><div class="modal-content">
+    <form onsubmit="submitCloseShift(event)">
+      <div class="modal-header"><h5 class="modal-title">Închidere tură</h5></div>
+      <div class="modal-body">
+        <label class="form-label">Cash la închidere (numărat)</label>
+        <input id="shiftCashClose" type="number" class="form-control" min="0" value="0">
+      </div>
+      <div class="modal-footer"><button class="btn btn-danger" type="submit">Închide tură</button>
+        <button class="btn btn-secondary" data-bs-dismiss="modal" type="button">Anulează</button></div>
+    </form>
+  </div></div>
+</div>
+
+<!-- Refund -->
+<div class="modal fade" id="refundModal" tabindex="-1">
+  <div class="modal-dialog"><div class="modal-content">
+    <form onsubmit="submitRefund(event)">
+      <div class="modal-header"><h5 class="modal-title">Retur parțial</h5></div>
+      <div class="modal-body">
+        <label class="form-label">Bon ID</label>
+        <input id="refSaleId" class="form-control mb-2" required>
+        <label class="form-label">Linie IDs (CSV)</label>
+        <input id="refLines" class="form-control" placeholder="ex: 1,3">
+      </div>
+      <div class="modal-footer"><button class="btn btn-outline-primary" type="submit">Generează bon corectiv</button>
+        <button class="btn btn-secondary" data-bs-dismiss="modal" type="button">Anulează</button></div>
+    </form>
+  </div></div>
+</div>
+
+<!-- Cancel sale -->
+<div class="modal fade" id="cancelSaleModal" tabindex="-1">
+  <div class="modal-dialog"><div class="modal-content">
+    <form onsubmit="submitCancelSale(event)">
+      <div class="modal-header"><h5 class="modal-title">Anulare bon</h5></div>
+      <div class="modal-body">
+        <label class="form-label">Bon ID</label>
+        <input id="cancelSaleId" class="form-control mb-2" required>
+        <label class="form-label">Motiv</label>
+        <input id="cancelReason" class="form-control" placeholder="motiv">
+      </div>
+      <div class="modal-footer"><button class="btn btn-outline-danger" type="submit">Anulează bon</button>
+        <button class="btn btn-secondary" data-bs-dismiss="modal" type="button">Anulează</button></div>
+    </form>
+  </div></div>
+</div>
+
+<!-- Drafts -->
+<div class="modal fade" id="draftsModal" tabindex="-1">
+  <div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title">Draft-uri coș</h5></div>
+    <div class="modal-body">
+      <div id="draftsList"></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal" type="button">Închide</button></div>
+  </div></div>
+</div>
+
+<!-- Exceptions -->
+<div class="modal fade" id="exModal" tabindex="-1">
+  <div class="modal-dialog modal-lg"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title">Raport excepții</h5></div>
+    <div class="modal-body">
+      <table class="table table-sm">
+        <thead><tr><th>Timp</th><th>Tip</th><th>Detalii</th></tr></thead>
+        <tbody id="exTable"></tbody>
+      </table>
+    </div>
+    <div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal" type="button">Închide</button></div>
+  </div></div>
+</div>
+
+<!-- Dev Tools -->
+<div class="modal fade" id="devModal" tabindex="-1">
+  <div class="modal-dialog modal-lg"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title">Dev Tools – JSON editor</h5></div>
+    <div class="modal-body">
+      <textarea id="devJson" class="form-control" style="height:300px"></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" onclick="saveDevJSON()">Salvează</button>
+      <button class="btn btn-secondary" data-bs-dismiss="modal" type="button">Închide</button>
+    </div>
+  </div></div>
+</div>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+/* =================== DATA =================== */
+const POS_KEY = "posDB_v1";
+const MEMBERS_KEY = "membersDB_v1";
+const RESV_KEY = "reservationsDB";
+const DEF_PIN = "1234";
+const EUR_RATE_DEFAULT = 5.00;
+
+const DEFAULT_POS = ()=>({
+  settings:{ currency:"RON", eurRate:EUR_RATE_DEFAULT, memberDiscount:{Standard:10,VIP:20,Family:8,Premium:25,Anual:15} },
+  products:[],
+  sales:[],
+  coupons:[],
+  promos:[],
+  bundles:[],
+  giftcards:[],
+  shifts:[],
+  drafts:[],
+  exceptions:[]
+});
+let POS = loadPOS();
+
+let CART = newCart();
+function newCart(){ return { id: Date.now(), items:[], coupon:null, cartDiscPct:0, cartDiscRon:0, member:null, tip:0, note:"", template:"detailed", currency: POS.settings.currency }; }
+
+function loadPOS(){ try{ return { ...DEFAULT_POS(), ...(JSON.parse(localStorage.getItem(POS_KEY))||{}) }; }catch{ return DEFAULT_POS(); } }
+function savePOS(){ localStorage.setItem(POS_KEY, JSON.stringify(POS)); renderAll(); }
+function ex(type, details){ POS.exceptions.unshift({t:new Date().toLocaleString(), type, details}); if(POS.exceptions.length>1000) POS.exceptions.pop(); savePOS(); }
+
+/* =================== CATALOG =================== */
+function renderCatalog(){
+  const tbody=document.getElementById("catalogTable"); tbody.innerHTML="";
+  const q=(document.getElementById("catalogSearch").value||"").toLowerCase();
+  const cat=document.getElementById("catFilter").value;
+  const cats=new Set(POS.products.map(p=>p.cat));
+  const catSel=document.getElementById("catFilter");
+  if(catSel.options.length<=1){ cats.forEach(c=>{ const o=document.createElement("option"); o.textContent=c; o.value=c; catSel.appendChild(o); }); }
+  POS.products.filter(p=>p.active!==false).filter(p=>{
+    const okQ = p.code.toLowerCase().includes(q) || p.name.toLowerCase().includes(q);
+    const okC = !cat || p.cat===cat;
+    return okQ && okC;
+  }).forEach(p=>{
+    const tr=document.createElement("tr");
+    tr.innerHTML=`<td class="text-mono">${p.code}</td><td>${p.name}</td><td>${p.cat}</td><td>${p.price.toFixed(2)}</td><td>${p.vat}%</td><td>${p.stock??0}</td>
+    <td class="text-end">
+      <div class="btn-group">
+        <button class="btn btn-sm btn-primary" title="Adaugă în coș" onclick="addToCart('${p.code}')"><i class="bi bi-cart-plus"></i></button>
+        <button class="btn btn-sm btn-outline-secondary" title="Editează" onclick="editProduct('${p.code}')"><i class="bi bi-pencil"></i></button>
+        <button class="btn btn-sm btn-outline-secondary" title="${p.active===false?'Activează':'Dezactivează'}" onclick="toggleProduct('${p.code}')"><i class="bi ${p.active===false?'bi-toggle-off':'bi-toggle-on'}"></i></button>
+        <button class="btn btn-sm btn-outline-secondary" title="Ajustează stoc" onclick="adjustStock('${p.code}')"><i class="bi bi-box-seam"></i></button>
+      </div>
+    </td>`;
+    tbody.appendChild(tr);
+  });
+}
+function openProductModal(){ document.getElementById("productTitle").textContent="Produs nou"; document.getElementById("productForm").reset(); document.getElementById("prodId").value=""; new bootstrap.Modal(document.getElementById("productModal")).show(); }
+function editProduct(code){
+  const p=POS.products.find(x=>x.code===code); if(!p) return;
+  document.getElementById("productTitle").textContent="Editează produs";
+  prodId.value=p.id||""; prodCode.value=p.code; prodCat.value=p.cat; prodName.value=p.name; prodPrice.value=p.price; prodVAT.value=p.vat; prodStock.value=p.stock||0; prodMin.value=p.minStock||0; prodActive.checked=p.active!==false; prodAllowNeg.checked=!!p.allowNegStock;
+  new bootstrap.Modal(document.getElementById("productModal")).show();
+}
+function saveProduct(e){
+  e.preventDefault();
+  const id=prodId.value? +prodId.value : Date.now();
+  const obj={ id, code:prodCode.value.trim(), cat:prodCat.value.trim(), name:prodName.value.trim(),
+    price:+prodPrice.value, vat:+prodVAT.value, stock:+prodStock.value, minStock:+prodMin.value, active:prodActive.checked, allowNegStock:prodAllowNeg.checked };
+  const idx=POS.products.findIndex(x=>x.code===obj.code);
+  if(idx>=0){ POS.products[idx]=obj; } else { POS.products.unshift(obj); }
+  savePOS(); bootstrap.Modal.getInstance(document.getElementById("productModal")).hide();
+}
+function toggleProduct(code){ const p=POS.products.find(x=>x.code===code); if(!p) return; p.active = !(p.active!==false); savePOS(); }
+function adjustStock(code){
+  const p=POS.products.find(x=>x.code===code); if(!p) return;
+  const qty=+prompt("Ajustare stoc (+ intrare / - ieșire):", "1")||0;
+  p.stock=(p.stock||0)+qty; if(p.stock < (p.minStock||0)) ex("STOC_MIN", `Produs ${p.code} sub minim (${p.stock} < ${p.minStock})`);
+  savePOS();
+}
+function exportProductsCSV(){
+  const headers=["Code","Name","Category","Price","VAT","Stock","MinStock","Active","AllowNeg"];
+  const rows=POS.products.map(p=>[p.code,p.name,p.cat,p.price,p.vat,p.stock||0,p.minStock||0,p.active!==false,p.allowNegStock||false]);
+  const csv=[headers.join(","),...rows.map(r=>r.map(x=>`"${String(x).replaceAll('"','""')}"`).join(","))].join("\n");
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"})); a.download="products.csv"; a.click();
+}
+function importProductsJSON(){
+  const i=document.createElement("input"); i.type="file"; i.accept=".json"; i.onchange=e=>{ const r=new FileReader(); r.onload=()=>{ try{ const arr=JSON.parse(r.result); if(Array.isArray(arr)){ POS.products=arr; savePOS(); } }catch{ alert("Fișier invalid."); } }; r.readAsText(e.target.files[0]); }; i.click();
+}
+function generateLabels(){
+  const rows=POS.products.map(p=>`${p.code},${p.name}`);
+  const blob=new Blob([rows.join("\n")],{type:"text/plain"}); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="labels.csv"; a.click();
+}
+
+/* =================== CART =================== */
+function addToCart(code){
+  const p=POS.products.find(x=>x.code===code); if(!p) return;
+  const lineId = CART.items.length? Math.max(...CART.items.map(i=>i.id))+1 : 1;
+  const exLine=CART.items.find(i=>i.code===code);
+  if(exLine){ exLine.qty++; }
+  else { CART.items.push({ id:lineId, code:p.code, name:p.name, cat:p.cat, price:p.price, vat:p.vat, qty:1, lineDisc:0 }); }
+  recalcTotals(); renderCart();
+}
+function scanKey(e){ if(e.key==="Enter"){ scanAdd(); } }
+function scanAdd(){ const code=scanInput.value.trim(); scanInput.value=""; if(!code) return; addToCart(code); }
+function renderCart(){
+  const tb=document.getElementById("cartTable"); tb.innerHTML="";
+  CART.items.forEach(it=>{
+    const tot=Math.max(0, it.qty*it.price - it.lineDisc);
+    const tr=document.createElement("tr");
+    tr.innerHTML=`<td>${it.name}<div class="small text-mono">${it.code}</div></td>
+      <td class="text-nowrap">
+        <div class="btn-group btn-group-sm">
+          <button class="btn btn-outline-secondary" onclick="lineQty(${it.id},-1)">-</button>
+          <span class="btn btn-light disabled">${it.qty}</span>
+          <button class="btn btn-outline-secondary" onclick="lineQty(${it.id},1)">+</button>
+        </div>
+      </td>
+      <td>${it.price.toFixed(2)}</td>
+      <td class="text-nowrap">
+        <div class="btn-group btn-group-sm">
+          <button class="btn btn-outline-secondary" onclick="lineDiscPct(${it.id})">% </button>
+          <button class="btn btn-outline-secondary" onclick="lineDiscRon(${it.id})">RON</button>
+        </div>
+        <div class="small text-mono">-${it.lineDisc.toFixed(2)}</div>
+      </td>
+      <td class="text-mono">${tot.toFixed(2)}</td>
+      <td class="text-end">
+        <div class="btn-group btn-group-sm">
+          <button class="btn btn-outline-secondary" title="Edit preț cu PIN" onclick="prefillOverride(${it.id}, ${it.price})"><i class="bi bi-key"></i></button>
+          <button class="btn btn-outline-danger" onclick="removeLine(${it.id})"><i class="bi bi-trash"></i></button>
+        </div>
+      </td>`;
+    tb.appendChild(tr);
+  });
+  cartNote.value = CART.note||"";
+}
+function lineQty(id,delta){
+  const it=CART.items.find(i=>i.id===id); if(!it) return;
+  it.qty+=delta; if(it.qty<=0){ CART.items = CART.items.filter(i=>i.id!==id); }
+  recalcTotals(); renderCart();
+}
+function lineDiscPct(id){
+  const it=CART.items.find(i=>i.id===id); if(!it) return;
+  const pct=+prompt("Discount linie (%)","10")||0;
+  it.lineDisc = Math.min(it.qty*it.price, (it.qty*it.price)*pct/100);
+  ex("DISC_LINE", `id=${id} pct=${pct}`);
+  recalcTotals(); renderCart();
+}
+function lineDiscRon(id){
+  const it=CART.items.find(i=>i.id===id); if(!it) return;
+  const ron=+prompt("Discount linie (RON)","5")||0;
+  it.lineDisc = Math.min(it.qty*it.price, ron);
+  ex("DISC_LINE_RON", `id=${id} ron=${ron}`);
+  recalcTotals(); renderCart();
+}
+function removeLine(id){ CART.items = CART.items.filter(i=>i.id!==id); recalcTotals(); renderCart(); }
+function clearCart(){ CART = newCart(); recalcTotals(); renderCart(); updatePills(); }
+
+function applyCoupon(){
+  const code=couponCode.value.trim(); if(!code) return;
+  const c=POS.coupons.find(x=>x.code===code);
+  if(!c) return alert("Cupon inexistent");
+  const now=new Date();
+  const okDate = (!c.from || new Date(c.from)<=now) && (!c.to || new Date(c.to)>=now);
+  if(!okDate) return alert("Cupon în afara perioadei");
+  if(c.used>= (c.max||999999)) return alert("Cupon epuizat");
+  CART.coupon = { code:c.code, type:c.type, value:c.value };
+  updatePills(); recalcTotals();
+}
+function removeCoupon(){ CART.coupon=null; updatePills(); recalcTotals(); }
+function applyCartDiscPct(){ CART.cartDiscPct = Math.max(0, Math.min(100, +cartDiscPct.value||0)); CART.cartDiscRon=0; recalcTotals(); }
+function applyCartDiscRon(){ CART.cartDiscRon = Math.max(0, +cartDiscRon.value||0); CART.cartDiscPct=0; recalcTotals(); }
+
+function attachMember(){
+  const key=memberKey.value.trim(); if(!key) return;
+  const MDB = JSON.parse(localStorage.getItem(MEMBERS_KEY)) || {members:[]};
+  const byCnp = MDB.members.find(m=>m.cnp===key);
+  const byCard = MDB.members.find(m=>m.card===key);
+  const m= byCnp || byCard;
+  if(!m) return alert("Membru inexistent");
+  if(m.status!=="Active") alert("Membru nu este activ – discounturile nu se aplică.");
+  CART.member = { cnp:m.cnp, card:m.card, name:m.name, plan:m.plan, status:m.status };
+  updatePills(); recalcTotals();
+}
+function detachMember(){ CART.member=null; updatePills(); recalcTotals(); }
+
+function addTip(){ const x=+prompt("Tip / bacșiș (RON)","5")||0; CART.tip=Math.max(0,x); recalcTotals(); }
+function roundTotal(){ CART.round = true; recalcTotals(); }
+function overridePriceModal(){ document.getElementById("overrideModal").querySelector("form").reset(); new bootstrap.Modal(document.getElementById("overrideModal")).show(); }
+function prefillOverride(lineId, price){ new bootstrap.Modal(document.getElementById("overrideModal")).show(); ovLine.value=lineId; ovPrice.value=price; }
+function setManagerPIN(){ const pin=prompt("PIN nou manager", localStorage.getItem("managerPIN")||DEF_PIN); if(pin){ localStorage.setItem("managerPIN", pin); alert("PIN actualizat."); } }
+function submitOverride(e){
+  e.preventDefault();
+  const lineId=+ovLine.value, price=+ovPrice.value, pin=ovPIN.value;
+  const ok = pin === (localStorage.getItem("managerPIN")||DEF_PIN);
+  if(!ok) return alert("PIN invalid");
+  const it=CART.items.find(i=>i.id===lineId); if(!it) return alert("ID linie invalid");
+  it.price=Math.max(0, price);
+  ex("PRICE_OVERRIDE", `line=${lineId} price=${price}`);
+  recalcTotals();
+  bootstrap.Modal.getInstance(document.getElementById("overrideModal")).hide();
+}
+
+function openGiftcardModal(){ document.getElementById("giftModal").querySelector("#gcInfo").textContent=""; new bootstrap.Modal(document.getElementById("giftModal")).show(); }
+function gcGenerate(){ gcCode.value = "GC-" + Math.random().toString(36).slice(2,10).toUpperCase(); }
+function gcIssue(){
+  const code=gcCode.value.trim(); const sum=+gcSum.value||0; if(!code||sum<=0) return;
+  let gc=POS.giftcards.find(g=>g.code===code);
+  if(!gc){ gc={code, balance:0, expires: new Date(new Date().getTime()+120*86400000).toISOString().slice(0,10)}; POS.giftcards.push(gc); }
+  gc.balance += sum; savePOS();
+  gcInfo.textContent = `Card ${code} are sold ${gc.balance} RON, exp ${gc.expires}`;
+}
+function gcUse(){
+  const code=gcCode.value.trim(); const amount=+gcRedeem.value||0;
+  const gc=POS.giftcards.find(g=>g.code===code && new Date(g.expires)>=new Date());
+  if(!gc || gc.balance<amount) return alert("Gift card invalid sau sold insuficient");
+  gc.balance -= amount; savePOS();
+  payVouch.value = (+(payVouch.value||0) + amount).toFixed(2);
+  recalcChange();
+}
+
+/* =================== PROMOS / BUNDLES / COUPONS =================== */
+function openCouponModal(){ document.getElementById("couponModal").querySelector("form").reset(); new bootstrap.Modal(document.getElementById("couponModal")).show(); }
+function saveCoupon(e){
+  e.preventDefault();
+  const obj={ code:cCode.value.trim(), type:cType.value, value:+cValue.value||0, max:+cMax.value||999999, from:cFrom.value||null, to:cTo.value||null, used:0 };
+  const idx=POS.coupons.findIndex(x=>x.code===obj.code);
+  if(idx>=0) POS.coupons[idx]=obj; else POS.coupons.unshift(obj);
+  savePOS(); bootstrap.Modal.getInstance(document.getElementById("couponModal")).hide();
+}
+function openPromoModal(){ document.getElementById("promoModal").querySelector("form").reset(); new bootstrap.Modal(document.getElementById("promoModal")).show(); }
+function savePromo(e){
+  e.preventDefault();
+  const rule = { name:pName.value.trim()||"Promo", when:{}, then:{percent:+pPercent.value||0} };
+  if(pHours.value){ const [a,b]=pHours.value.split("-").map(x=>+x||0); rule.when.hour=[a,b]; }
+  if(pCat.value) rule.when.cat=pCat.value.trim();
+  POS.promos.unshift({ id:Date.now(), rule }); savePOS();
+  bootstrap.Modal.getInstance(document.getElementById("promoModal")).hide();
+}
+function applyPromosNow(){
+  const hour=(new Date()).getHours();
+  POS.promos.forEach(p=>{
+    const okH = p.rule.when.hour? (hour>=p.rule.when.hour[0] && hour<p.rule.when.hour[1]) : true;
+    CART.items.forEach(it=>{
+      const okC = !p.rule.when.cat || p.rule.when.cat===it.cat;
+      if(okH && okC){
+        const base = (it.qty*it.price - it.lineDisc);
+        const addDisc = Math.round(base * (p.rule.then.percent/100));
+        it.lineDisc = Math.min(it.qty*it.price, it.lineDisc + addDisc);
+      }
+    });
+  });
+  recalcTotals(); renderCart();
+}
+function openBundleModal(){ document.getElementById("bundleModal").querySelector("form").reset(); new bootstrap.Modal(document.getElementById("bundleModal")).show(); }
+function saveBundle(e){
+  e.preventDefault();
+  if(CART.items.length===0) return alert("Coș gol – nu ai rețetă.");
+  const b={ id:Date.now(), name:bName.value.trim(), price:+bPrice.value||0, vat:+bVAT.value||9, items: CART.items.map(it=>({code:it.code, qty:it.qty})) };
+  POS.bundles.unshift(b); savePOS();
+  bootstrap.Modal.getInstance(document.getElementById("bundleModal")).hide();
+}
+
+/* =================== TOTALS =================== */
+function recalcTotals(){
+  CART.note = cartNote.value;
+  CART.template = templateSel.value;
+  CART.currency = currencySel.value;
+  // Subtotal & line discounts
+  let sub=0, lineDisc=0, vat=0;
+  CART.items.forEach(it=>{
+    const gross = it.qty*it.price;
+    const net = Math.max(0, gross - it.lineDisc);
+    sub += net;
+    lineDisc += it.lineDisc;
+    vat += net * (it.vat/ (100+it.vat)); // aproximare: preț conține TVA
+  });
+  // member discount
+  let memDisc=0;
+  if(CART.member && CART.member.status==="Active"){
+    const pct = POS.settings.memberDiscount[CART.member.plan]||0;
+    memDisc = sub * (pct/100);
+  }
+  // coupon
+  let coupDisc=0;
+  if(CART.coupon){
+    const c = POS.coupons.find(x=>x.code===CART.coupon.code);
+    if(c){
+      coupDisc = (CART.coupon.type==="PERCENT") ? (sub * (CART.coupon.value/100)) : CART.coupon.value;
+      coupDisc = Math.min(coupDisc, sub);
+    }
+  }
+  // cart disc
+  let cartDisc = CART.cartDiscPct>0 ? sub*(CART.cartDiscPct/100) : CART.cartDiscRon;
+  cartDisc = Math.min(cartDisc, sub);
+
+  // tip & rounding
+  let total = Math.max(0, sub - memDisc - coupDisc - cartDisc) + CART.tip;
+  if(CART.round){ total = Math.round(total*10)/10; } // 0.1
+
+  // currency
+  const rate = +POS.settings.eurRate || EUR_RATE_DEFAULT;
+  const isEUR = CART.currency==="EUR";
+  const factor = isEUR? (1/rate) : 1;
+  document.getElementById("eurRate").textContent = rate.toFixed(2);
+
+  // set outputs
+  document.getElementById("tSub").textContent = (sub*factor).toFixed(2);
+  document.getElementById("tLineDisc").textContent = (lineDisc*factor).toFixed(2);
+  document.getElementById("tCartDisc").textContent = ((memDisc+coupDisc+cartDisc)*factor).toFixed(2);
+  document.getElementById("tVAT").textContent = (vat*factor).toFixed(2);
+  document.getElementById("tTotal").textContent = (total*factor).toFixed(2);
+  document.getElementById("tCur").textContent = CART.currency;
+
+  recalcChange();
+  updateKPI();
+}
+function recalcChange(){
+  const total = parseFloat(document.getElementById("tTotal").textContent)||0;
+  const cash=+payCash.value||0, card=+payCard.value||0, vouch=+payVouch.value||0;
+  const rest = Math.max(0, cash + card + vouch - total);
+  document.getElementById("restOut").textContent = rest.toFixed(2);
+}
+function updatePills(){
+  memPill.textContent = CART.member? `${CART.member.name} (${CART.member.plan})` : "none";
+  coupPill.textContent = CART.coupon? CART.coupon.code : "none";
+}
+
+/* =================== SALES =================== */
+function finalizeSale(status){
+  if(CART.items.length===0) return alert("Coș gol.");
+  const total = parseFloat(document.getElementById("tTotal").textContent)||0;
+  const cash=+payCash.value||0, card=+payCard.value||0, vouch=+payVouch.value||0;
+  if(status==="OK" && (cash+card+vouch)<total) return alert("Plata insuficientă.");
+
+  const sale = {
+    id: 'S'+Date.now(),
+    ts: new Date().toISOString(),
+    items: JSON.parse(JSON.stringify(CART.items)),
+    member: CART.member,
+    coupon: CART.coupon,
+    note: CART.note||"",
+    template: CART.template,
+    currency: CART.currency,
+    pay:{cash,card,voucher:vouch},
+    totals:{
+      sub: parseFloat(tSub.textContent),
+      disc: parseFloat(tLineDisc.textContent)+parseFloat(tCartDisc.textContent),
+      vat: parseFloat(tVAT.textContent),
+      tip: CART.tip||0,
+      total: parseFloat(tTotal.textContent)
+    },
+    status, ref:null, training: document.getElementById("trainingSwitch").checked
+  };
+  POS.sales.push(sale);
+
+  // update coupon uses
+  if(CART.coupon){ const c=POS.coupons.find(x=>x.code===CART.coupon.code); if(c){ c.used=(c.used||0)+1; } }
+
+  // stock decrement
+  sale.items.forEach(it=>{
+    const p=POS.products.find(x=>x.code===it.code);
+    if(p){
+      p.stock = (p.stock||0) - it.qty;
+      if(p.stock < (p.minStock||0)) ex("STOC_MIN", `Produs ${p.code} sub minim (${p.stock} < ${p.minStock})`);
+      if(p.stock<0 && !p.allowNegStock) ex("NEG_STOCK", `Produs ${p.code} stoc negativ`);
+    }
+  });
+
+  // reset cart
+  CART = newCart();
+  payCash.value=payCard.value=payVouch.value=0;
+  savePOS();
+  alert(status==="OK" ? "✅ Vânzare finalizată" : "⏳ Bon parțial salvat");
+}
+function printReceipt(){ window.print(); }
+function emailReceipt(){ ex("EMAIL_SENT", "Bon trimis (simulat)"); alert("S-a înregistrat trimiterea email (mock)."); }
+function cancelCart(){ CART = newCart(); renderCart(); recalcTotals(); updatePills(); }
+
+function lookupSale(){
+  const id=lookupSaleId.value.trim(); if(!id) return;
+  const s=POS.sales.find(x=>x.id===id);
+  if(!s) return alert("Bon inexistent");
+  alert(`Bon ${id}\nTotal: ${s.totals.total} ${s.currency}\nStatus: ${s.status}\nData: ${s.ts}`);
+}
+function openRefundModal(){ document.getElementById("refundModal").querySelector("form").reset(); new bootstrap.Modal(document.getElementById("refundModal")).show(); }
+function submitRefund(e){
+  e.preventDefault();
+  const saleId=refSaleId.value.trim();
+  const sale=POS.sales.find(x=>x.id===saleId);
+  if(!sale) return alert("Bon inexistent");
+  const ids=(refLines.value||"").split(",").map(s=>+s.trim()).filter(x=>x>0);
+  const corr = {
+    id:'CR'+Date.now(), ts:new Date().toISOString(),
+    items: sale.items.filter(it=> ids.length? ids.includes(it.id) : true).map(it=>({...it, qty:-Math.abs(it.qty)})),
+    member: sale.member, coupon:null, note:"RETUR partial", template:sale.template, currency:sale.currency,
+    pay:{cash:0,card:0,voucher:0},
+    totals:{ sub:-sale.totals.sub, disc:0, vat:-sale.totals.vat, tip:0, total:-sale.totals.total },
+    status:"OK", ref:sale.id
+  };
+  POS.sales.push(corr);
+  // restock from correction
+  corr.items.forEach(it=>{ const p=POS.products.find(x=>x.code===it.code); if(p){ p.stock=(p.stock||0)+Math.abs(it.qty); }});
+  savePOS();
+  bootstrap.Modal.getInstance(document.getElementById("refundModal")).hide();
+  alert("Bon corectiv generat.");
+}
+function cancelSaleModal(){ document.getElementById("cancelSaleModal").querySelector("form").reset(); new bootstrap.Modal(document.getElementById("cancelSaleModal")).show(); }
+function submitCancelSale(e){
+  e.preventDefault();
+  const id=cancelSaleId.value.trim(); const reason=cancelReason.value.trim();
+  const s=POS.sales.find(x=>x.id===id); if(!s) return alert("Bon inexistent");
+  if(new Date(s.ts).toDateString() !== new Date().toDateString()) return alert("Se poate anula doar în aceeași zi.");
+  if(s.status==="CANCELED") return alert("Bon deja anulat.");
+  s.status="CANCELED"; s.cancelReason=reason;
+  s.items.forEach(it=>{ const p=POS.products.find(x=>x.code===it.code); if(p){ p.stock=(p.stock||0)+it.qty; }});
+  savePOS(); bootstrap.Modal.getInstance(document.getElementById("cancelSaleModal")).hide();
+  alert("Bon anulat.");
+}
+
+/* =================== SHIFTS =================== */
+function openShiftModal(){ shiftCashOpen.value=0; new bootstrap.Modal(document.getElementById("shiftModal")).show(); }
+function submitOpenShift(e){ e.preventDefault();
+  POS.shifts.push({ id:'SH'+Date.now(), openTs:new Date().toISOString(), closeTs:null, cashOpen:+shiftCashOpen.value||0, cashClose:0, cashOps:[] });
+  savePOS(); bootstrap.Modal.getInstance(document.getElementById("shiftModal")).hide();
+}
+function cashInOut(isIn){
+  const amt=+prompt(isIn? "Cash In (RON)":"Cash Out (RON)","50")||0;
+  const sh=currentShift(); if(!sh){ alert("Deschide o tură mai întâi."); return; }
+  sh.cashOps.push({type:isIn?'in':'out', amount:amt, ts:new Date().toISOString(), reason:isIn?'add cash':'remove cash'});
+  savePOS();
+}
+function closeShiftModal(){ shiftCashClose.value=0; new bootstrap.Modal(document.getElementById("shiftCloseModal")).show(); }
+function submitCloseShift(e){
+  e.preventDefault();
+  const sh=currentShift(); if(!sh) return alert("Nu există tură deschisă.");
+  sh.closeTs=new Date().toISOString(); sh.cashClose=+shiftCashClose.value||0;
+  savePOS(); bootstrap.Modal.getInstance(document.getElementById("shiftCloseModal")).hide(); showZReport();
+}
+function currentShift(){ return POS.shifts.find(s=>!s.closeTs) || null; }
+function showZReport(){
+  const sh = POS.shifts.find(s=>!s.closeTs) || POS.shifts[POS.shifts.length-1];
+  if(!sh) return alert("Nicio tură.");
+  const start=new Date(sh.openTs), end=new Date(sh.closeTs||new Date());
+  const sells = POS.sales.filter(s=> new Date(s.ts)>=start && new Date(s.ts)<=end && !s.training);
+  const byMethod = {cash:0,card:0,voucher:0};
+  sells.forEach(s=>{ byMethod.cash+=s.pay.cash||0; byMethod.card+=s.pay.card||0; byMethod.voucher+=s.pay.voucher||0; });
+  const cashIns = sh.cashOps.filter(o=>o.type==='in').reduce((a,b)=>a+b.amount,0);
+  const cashOuts = sh.cashOps.filter(o=>o.type==='out').reduce((a,b)=>a+b.amount,0);
+  const diff = (sh.cashOpen + cashIns - cashOuts + byMethod.cash) - sh.cashClose;
+  alert(`Raport Z
+De la: ${start.toLocaleString()}
+Până la: ${end.toLocaleString()}
+Bonuri: ${sells.length}
+Cash: ${byMethod.cash.toFixed(2)} • Card: ${byMethod.card.toFixed(2)} • Voucher: ${byMethod.voucher.toFixed(2)}
+Cash open: ${sh.cashOpen} • Cash In: ${cashIns} • Cash Out: ${cashOuts} • Cash close: ${sh.cashClose}
+Diferență: ${diff.toFixed(2)}
+`);
+}
+
+/* =================== EXPORT / IMPORT / BACKUP =================== */
+function exportSalesCSV(){
+  const headers=["ID","TS","Items","Member","Total","Cash","Card","Voucher","Status"];
+  const rows=POS.sales.map(s=>[
+    s.id, s.ts, s.items.map(i=>i.code+"x"+i.qty).join("|"),
+    s.member? (s.member.name+"-"+s.member.plan):"",
+    s.totals.total, s.pay.cash||0, s.pay.card||0, s.pay.voucher||0, s.status
+  ]);
+  const csv=[headers.join(","), ...rows.map(r=>r.map(x=>`"${String(x).replaceAll('"','""')}"`).join(","))].join("\n");
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"})); a.download="sales.csv"; a.click();
+}
+function exportPOSJSON(){ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([JSON.stringify(POS)],{type:"application/json"})); a.download="pos.json"; a.click(); }
+function importPOSJSON(){
+  const i=document.createElement("input"); i.type="file"; i.accept=".json";
+  i.onchange=e=>{ const r=new FileReader(); r.onload=()=>{ try{ POS={...DEFAULT_POS(), ...JSON.parse(r.result)}; savePOS(); }catch{ alert("Fișier invalid."); } }; r.readAsText(e.target.files[0]); };
+  i.click();
+}
+function backupAll(){
+  const ALL={
+    pos: POS,
+    members: JSON.parse(localStorage.getItem(MEMBERS_KEY)||'{}'),
+    reservations: JSON.parse(localStorage.getItem(RESV_KEY)||'{}')
+  };
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([JSON.stringify(ALL)],{type:"application/json"})); a.download="backup_all.json"; a.click();
+}
+function restoreAll(){
+  const i=document.createElement("input"); i.type="file"; i.accept=".json";
+  i.onchange=e=>{ const r=new FileReader(); r.onload=()=>{ try{
+      const all=JSON.parse(r.result);
+      if(all.pos) POS=all.pos;
+      if(all.members) localStorage.setItem(MEMBERS_KEY, JSON.stringify(all.members));
+      if(all.reservations) localStorage.setItem(RESV_KEY, JSON.stringify(all.reservations));
+      savePOS();
+    }catch{ alert("Fișier invalid."); } };
+    r.readAsText(e.target.files[0]);
+  }; i.click();
+}
+
+/* =================== DRAFTS =================== */
+function saveDraft(){
+  CART.note=cartNote.value;
+  POS.drafts.unshift(JSON.parse(JSON.stringify(CART)));
+  if(POS.drafts.length>20) POS.drafts.pop();
+  savePOS();
+  alert("Draft salvat.");
+}
+function openDrafts(){
+  const list=document.getElementById("draftsList"); list.innerHTML="";
+  POS.drafts.forEach((d,idx)=>{
+    const div=document.createElement("div");
+    div.className="d-flex justify-content-between align-items-center border rounded p-2 mb-2";
+    div.innerHTML=`<div><strong>Draft ${idx+1}</strong> • ${new Date(d.id).toLocaleString()} • ${d.items.length} linii</div>
+      <div class="btn-group btn-group-sm"><button class="btn btn-outline-primary" onclick="loadDraft(${idx})">Încarcă</button>
+      <button class="btn btn-outline-danger" onclick="delDraft(${idx})">Șterge</button></div>`;
+    list.appendChild(div);
+  });
+  new bootstrap.Modal(document.getElementById("draftsModal")).show();
+}
+function loadDraft(i){ CART = JSON.parse(JSON.stringify(POS.drafts[i])); bootstrap.Modal.getInstance(document.getElementById("draftsModal")).hide(); renderCart(); recalcTotals(); updatePills(); }
+function delDraft(i){ POS.drafts.splice(i,1); savePOS(); openDrafts(); }
+
+/* =================== EXCEPTIONS & DEV =================== */
+function showExceptions(){
+  const tb=document.getElementById("exTable"); tb.innerHTML="";
+  POS.exceptions.forEach(e=>{
+    const tr=document.createElement("tr"); tr.innerHTML=`<td>${e.t}</td><td>${e.type}</td><td>${e.details}</td>`; tb.appendChild(tr);
+  });
+  new bootstrap.Modal(document.getElementById("exModal")).show();
+}
+function openDevTools(){ devJson.value = JSON.stringify(POS,null,2); new bootstrap.Modal(document.getElementById("devModal")).show(); }
+function saveDevJSON(){
+  try{ const obj=JSON.parse(devJson.value); POS={...DEFAULT_POS(), ...obj}; savePOS(); bootstrap.Modal.getInstance(document.getElementById("devModal")).hide(); }
+  catch{ alert("JSON invalid"); }
+}
+
+/* =================== CART KPI =================== */
+function updateKPI(){
+  const today = new Date().toISOString().slice(0,10);
+  const todaySales = POS.sales.filter(s=> s.ts.slice(0,10)===today && s.status==="OK" && !s.training);
+  const count = todaySales.length;
+  const avg = count? (todaySales.reduce((a,b)=>a+b.totals.total,0)/count) : 0;
+  document.getElementById("avgTicket").textContent = avg.toFixed(2);
+  document.getElementById("countToday").textContent = count;
+}
+
+/* =================== UTIL & INIT =================== */
+function openPromoIfNeeded(){ /* placeholder if needed */ }
+function openBundleIfNeeded(){ /* placeholder */ }
+
+function openCouponList(){ /* optional list UI */ }
+
+function currencyFactor(){ return (CART.currency==="EUR")? (1/(+POS.settings.eurRate||EUR_RATE_DEFAULT)) : 1; }
+
+function exportPOS(){ exportPOSJSON(); }
+function toggleTraining(chk){ /* saved on sale line */ }
+
+function openCoupon(){ openCouponModal(); }
+
+function openBundle(){ openBundleModal(); }
+
+function openPromo(){ openPromoModal(); }
+
+function openProduct(){ openProductModal(); }
+
+function openGift(){ openGiftcardModal(); }
+
+/* =================== SHIFT HELP =================== */
+function totalsByMethodInOpenShift(){
+  const sh=currentShift(); if(!sh) return {cash:0,card:0,voucher:0};
+  const start=new Date(sh.openTs);
+  const sells = POS.sales.filter(s=> new Date(s.ts)>=start && !s.closeTs && !s.training);
+  const x={cash:0,card:0,voucher:0}; sells.forEach(s=>{ x.cash+=s.pay.cash||0; x.card+=s.pay.card||0; x.voucher+=s.pay.voucher||0; }); return x;
+}
+
+/* =================== CANCEL HELP =================== */
+
+/* =================== PAGE RENDER =================== */
+function renderAll(){ renderCatalog(); renderCart(); recalcTotals(); updatePills(); }
+document.addEventListener("DOMContentLoaded", ()=>{
+  // seed minimal catalog dacă e gol
+  if(POS.products.length===0){
+    POS.products = [
+      {id:1, code:"BILET-STD", name:"Bilet Standard", cat:"Bilete", price:50, vat:9, stock:1000, minStock:100, active:true, allowNegStock:true},
+      {id:2, code:"BILET-VIP", name:"Bilet VIP", cat:"Bilete", price:100, vat:9, stock:1000, minStock:100, active:true, allowNegStock:true},
+      {id:3, code:"COLA-05", name:"Cola 0.5L", cat:"Food", price:12, vat:9, stock:200, minStock:20, active:true},
+      {id:4, code:"BURGER-CL", name:"Burger Classic", cat:"Food", price:28, vat:9, stock:80, minStock:10, active:true},
+      {id:5, code:"TSHIRT-M", name:"Tricou M", cat:"Merch", price:60, vat:19, stock:40, minStock:5, active:true}
+    ];
+    savePOS();
+  } else { renderAll(); }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8" />
+  <title>Velocity Park CRM – Membri & Abonamente</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <!-- Bootstrap -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" />
+  <!-- QR code (tiny lib) -->
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+  <style>
+    body { background:#eceff1; font-family: 'Segoe UI', sans-serif; }
+    .sidebar { height:100vh; width:260px; background:#2f3640; position:fixed; top:0; left:0; padding-top:20px; }
+    .sidebar h4 { color:#dcdde1; padding:0 20px; margin-bottom:20px; font-weight:600; }
+    .module-btn { display:flex; align-items:center; padding:12px 20px; margin:5px 10px; border-radius:8px; color:#dcdde1; text-decoration:none; font-weight:500; }
+    .module-btn:hover { background:#353b48; color:#fff; }
+    .content { margin-left:280px; padding:30px; }
+    .kpi-card { border-radius:12px; background:#fff; padding:20px; text-align:center; box-shadow:0 2px 8px rgba(0,0,0,0.08); }
+    .toolbar button, .toolbar .dropdown, .toolbar .form-select, .toolbar .form-control { margin:4px; }
+    .table thead th { white-space: nowrap; }
+    .status-pill { font-size: .8rem; }
+  </style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<!-- Sidebar -->
+<div class="sidebar">
+  <h4>Velocity Park</h4>
+
+  <!-- 40 module buttons -->
+  <a href="dashboard.html" class="module-btn"><i class="bi bi-speedometer2"></i> Dashboard & KPIs</a>
+  <a href="rezervari.html" class="module-btn"><i class="bi bi-ticket-perforated"></i> Rezervări & Bilete</a>
+  <a href="membri.html" class="module-btn"><i class="bi bi-person-badge"></i> Membri & Abonamente</a>
+  <a href="clienti.html" class="module-btn"><i class="bi bi-people"></i> Clienți</a>
+  <a href="vanzari.html" class="module-btn"><i class="bi bi-cart-check"></i> POS & Vânzări</a>
+  <a href="event.html" class="module-btn"><i class="bi bi-calendar-event"></i> Evenimente & Show-uri</a>
+  <a href="timer.html" class="module-btn"><i class="bi bi-joystick"></i>Timer Joaca</a>
+  <a href="mentenanta.html" class="module-btn"><i class="bi bi-tools"></i> Mentenanță</a>
+  <a href="siguranta.html" class="module-btn"><i class="bi bi-shield-check"></i> Siguranță & Incidente</a>
+  <a href="inventar.html" class="module-btn"><i class="bi bi-box-seam"></i> Inventar</a>
+  <a href="furnizori.html" class="module-btn"><i class="bi bi-truck"></i> Furnizori</a>
+  <a href="#" class="module-btn"><i class="bi bi-gear"></i> Setări</a>
+
+</div>
+
+<!-- Content -->
+<div class="content">
+  <h1 class="mb-3">Membri & Abonamente</h1>
+
+  <!-- Toolbar -->
+  <div class="toolbar d-flex flex-wrap align-items-center mb-3">
+    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#memberModal"><i class="bi bi-person-plus"></i> Membru nou</button>
+
+    <div class="dropdown">
+      <button class="btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown"><i class="bi bi-lightning"></i> Acțiuni bulk</button>
+      <ul class="dropdown-menu">
+        <li><a class="dropdown-item" href="#" onclick="bulkRenew(30)">Reînnoiește +30 zile</a></li>
+        <li><a class="dropdown-item" href="#" onclick="bulkSuspend()">Suspendă selectați</a></li>
+        <li><a class="dropdown-item" href="#" onclick="bulkReminder()">Trimite reminder expirare</a></li>
+        <li><a class="dropdown-item text-danger" href="#" onclick="bulkDelete()">Șterge selectați</a></li>
+      </ul>
+    </div>
+
+    <button class="btn btn-outline-primary btn-sm" onclick="exportCSV()"><i class="bi bi-filetype-csv"></i> Export CSV</button>
+    <button class="btn btn-outline-success btn-sm" onclick="exportJSON()"><i class="bi bi-filetype-json"></i> Export JSON</button>
+    <button class="btn btn-outline-warning btn-sm" onclick="importJSON()"><i class="bi bi-cloud-arrow-down"></i> Import JSON</button>
+    <button class="btn btn-outline-dark btn-sm" onclick="recalcStatuses()"><i class="bi bi-arrow-repeat"></i> Recalculează status</button>
+    <button class="btn btn-danger btn-sm" onclick="clearAll()"><i class="bi bi-trash3"></i> Șterge tot</button>
+
+    <div class="ms-auto d-flex flex-wrap align-items-center">
+      <input id="searchInput" class="form-control form-control-sm" placeholder="Caută nume / CNP / email" oninput="renderTable()" style="min-width:220px" />
+      <select id="statusFilter" class="form-select form-select-sm" onchange="renderTable()">
+        <option value="">Status: toate</option>
+        <option>Active</option><option>Paused</option><option>Suspended</option><option>Expired</option>
+      </select>
+      <select id="planFilter" class="form-select form-select-sm" onchange="renderTable()">
+        <option value="">Plan: toate</option>
+        <option>Standard</option><option>VIP</option><option>Family</option><option>Premium</option><option>Anual</option>
+      </select>
+      <div class="form-check form-switch ms-2">
+        <input class="form-check-input" type="checkbox" id="expSoon" onchange="renderTable()">
+        <label class="form-check-label" for="expSoon">Expiră în 7 zile</label>
+      </div>
+
+      <div class="dropdown ms-2">
+        <button class="btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown"><i class="bi bi-bookmarks"></i> Saved views</button>
+        <ul class="dropdown-menu" id="viewsMenu"></ul>
+      </div>
+      <button class="btn btn-outline-secondary btn-sm" onclick="openSaveViewModal()"><i class="bi bi-bookmark-plus"></i></button>
+    </div>
+  </div>
+
+  <!-- KPIs -->
+  <div class="row g-3 mb-4">
+    <div class="col-md-3"><div class="kpi-card"><h6>Active</h6><h2 id="kpiActive">0</h2></div></div>
+    <div class="col-md-3"><div class="kpi-card"><h6>Expiră în 7 zile</h6><h2 id="kpiSoon">0</h2></div></div>
+    <div class="col-md-3"><div class="kpi-card"><h6>Expirate</h6><h2 id="kpiExpired">0</h2></div></div>
+    <div class="col-md-3"><div class="kpi-card"><h6>Venit total</h6><h2 id="kpiRevenue">0 RON</h2></div></div>
+  </div>
+
+  <!-- Members table -->
+  <div class="card p-3">
+    <div class="table-responsive">
+      <table class="table table-sm table-hover align-middle">
+        <thead class="table-light">
+          <tr>
+            <th><input type="checkbox" id="chkAll" onclick="toggleAll(this)"></th>
+            <th>Nume</th><th>CNP</th><th>Email</th><th>Telefon</th>
+            <th>Plan</th><th>Început</th><th>Expiră</th><th>Status</th>
+            <th>Vizite azi</th><th>Invitați</th><th>Puncte</th><th>Card</th><th>Acțiuni</th>
+          </tr>
+        </thead>
+        <tbody id="memberTable"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- MODALS -->
+
+<!-- Add/Edit Member -->
+<div class="modal fade" id="memberModal" tabindex="-1">
+  <div class="modal-dialog modal-lg"><div class="modal-content">
+    <form id="memberForm" onsubmit="saveMember(event)">
+      <div class="modal-header"><h5 class="modal-title" id="memberModalTitle">Membru nou</h5></div>
+      <div class="modal-body row g-3">
+        <input type="hidden" id="memId" />
+        <div class="col-md-6"><label class="form-label">Nume</label><input id="memName" class="form-control" required></div>
+        <div class="col-md-6"><label class="form-label">CNP (13 cifre)</label><input id="memCnp" class="form-control" required></div>
+        <div class="col-md-6"><label class="form-label">Email</label><input id="memEmail" type="email" class="form-control" required></div>
+        <div class="col-md-6"><label class="form-label">Telefon</label><input id="memPhone" class="form-control"></div>
+
+        <div class="col-md-4"><label class="form-label">Plan</label>
+          <select id="memPlan" class="form-select">
+            <option>Standard</option><option>VIP</option><option>Family</option><option>Premium</option><option>Anual</option>
+          </select>
+        </div>
+        <div class="col-md-4"><label class="form-label">Început</label><input id="memStart" type="date" class="form-control" required></div>
+        <div class="col-md-4"><label class="form-label">Durată</label>
+          <select id="memDuration" class="form-select">
+            <option value="30">30 zile</option>
+            <option value="90">90 zile</option>
+            <option value="365">1 an</option>
+          </select>
+        </div>
+
+        <div class="col-md-6"><label class="form-label">Perks</label>
+          <select id="memPerks" class="form-select" multiple>
+            <option value="fastlane">Fast-lane</option>
+            <option value="locker">Locker</option>
+            <option value="parking">Parking</option>
+            <option value="photopass">Photo-pass</option>
+          </select>
+          <small class="text-muted">Ctrl/Cmd+click pentru multiple</small>
+        </div>
+        <div class="col-md-6"><label class="form-label">Blackout dates (CSV YYYY-MM-DD)</label>
+          <input id="memBlackout" class="form-control" placeholder="2025-12-25,2025-12-31" />
+        </div>
+
+        <div class="col-md-4"><label class="form-label">Invitați incluși</label><input id="memGuests" type="number" class="form-control" min="0" value="0"></div>
+        <div class="col-md-4"><label class="form-label">Puncte inițiale</label><input id="memPoints" type="number" class="form-control" min="0" value="0"></div>
+        <div class="col-md-4"><label class="form-label">Preț (calculat)</label><input id="memPrice" class="form-control" readonly></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" type="submit">Salvează</button>
+        <button class="btn btn-secondary" data-bs-dismiss="modal" type="button">Închide</button>
+      </div>
+    </form>
+  </div></div>
+</div>
+
+<!-- Renew -->
+<div class="modal fade" id="renewModal" tabindex="-1">
+  <div class="modal-dialog"><div class="modal-content">
+    <form id="renewForm" onsubmit="submitRenew(event)">
+      <div class="modal-header"><h5 class="modal-title">Reînnoire abonament</h5></div>
+      <div class="modal-body row g-3">
+        <input type="hidden" id="renewId" />
+        <div class="col-12"><label class="form-label">Durată</label>
+          <select id="renewDuration" class="form-select">
+            <option value="30">+30 zile</option>
+            <option value="90">+90 zile</option>
+            <option value="365">+1 an</option>
+          </select>
+        </div>
+        <div class="col-12"><label class="form-label">Schimbă plan</label>
+          <select id="renewPlan" class="form-select">
+            <option value="">(păstrează)</option>
+            <option>Standard</option><option>VIP</option><option>Family</option><option>Premium</option><option>Anual</option>
+          </select>
+        </div>
+        <div class="col-12"><label class="form-label">Cost reînnoire (calculat)</label>
+          <input id="renewPrice" class="form-control" readonly />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" type="submit">Reînnoiește</button>
+        <button class="btn btn-secondary" data-bs-dismiss="modal" type="button">Anulează</button>
+      </div>
+    </form>
+  </div></div>
+</div>
+
+<!-- Check-in -->
+<div class="modal fade" id="checkinModal" tabindex="-1">
+  <div class="modal-dialog"><div class="modal-content">
+    <form id="checkinForm" onsubmit="submitCheckin(event)">
+      <div class="modal-header"><h5 class="modal-title">Check-in membru</h5></div>
+      <div class="modal-body row g-3">
+        <input type="hidden" id="checkId" />
+        <div class="col-12"><label class="form-label">Invitați utilizați (0 dacă vine singur)</label>
+          <input id="checkGuests" type="number" min="0" class="form-control" value="0" />
+        </div>
+        <div class="col-12">
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="checkConsent">
+            <label class="form-check-label" for="checkConsent">Confirm că membrul are acord/waiver semnat</label>
+          </div>
+        </div>
+        <div class="col-12"><div id="checkinInfo" class="small text-muted"></div></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-success" type="submit">Validează</button>
+        <button class="btn btn-secondary" data-bs-dismiss="modal" type="button">Închide</button>
+      </div>
+    </form>
+  </div></div>
+</div>
+
+<!-- Points -->
+<div class="modal fade" id="pointsModal" tabindex="-1">
+  <div class="modal-dialog"><div class="modal-content">
+    <form id="pointsForm" onsubmit="submitPoints(event)">
+      <div class="modal-header"><h5 class="modal-title" id="pointsTitle">Puncte</h5></div>
+      <div class="modal-body row g-3">
+        <input type="hidden" id="pointsId" />
+        <div class="col-12"><label class="form-label">Cantitate</label><input id="pointsQty" type="number" class="form-control" min="1" value="10"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" type="submit">Aplică</button>
+        <button class="btn btn-secondary" data-bs-dismiss="modal" type="button">Anulează</button>
+      </div>
+    </form>
+  </div></div>
+</div>
+
+<!-- Add-on -->
+<div class="modal fade" id="addonModal" tabindex="-1">
+  <div class="modal-dialog"><div class="modal-content">
+    <form id="addonForm" onsubmit="submitAddon(event)">
+      <div class="modal-header"><h5 class="modal-title">Adaugă Add-on</h5></div>
+      <div class="modal-body row g-3">
+        <input type="hidden" id="addonId" />
+        <div class="col-12"><label class="form-label">Add-on</label>
+          <select id="addonName" class="form-select">
+            <option>Parking</option><option>Locker</option><option>Photo-pass</option><option>Skip-the-line</option>
+          </select>
+        </div>
+        <div class="col-12"><label class="form-label">Valabil până la</label>
+          <input id="addonUntil" type="date" class="form-control" required />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" type="submit">Salvează</button>
+        <button class="btn btn-secondary" data-bs-dismiss="modal" type="button">Închide</button>
+      </div>
+    </form>
+  </div></div>
+</div>
+
+<!-- QR Modal -->
+<div class="modal fade" id="qrModal" tabindex="-1">
+  <div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title">Card membru - QR</h5></div>
+    <div class="modal-body text-center">
+      <div id="qrCanvas"></div>
+      <div class="mt-2"><code id="qrCodeText"></code></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal" type="button">Închide</button></div>
+  </div></div>
+</div>
+
+<!-- History / Audit -->
+<div class="modal fade" id="historyModal" tabindex="-1">
+  <div class="modal-dialog modal-lg"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title">Istoric & Audit</h5></div>
+    <div class="modal-body">
+      <table class="table table-sm">
+        <thead><tr><th>Data</th><th>Membru</th><th>Acțiune</th><th>Detalii</th></tr></thead>
+        <tbody id="historyTable"></tbody>
+      </table>
+    </div>
+    <div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal" type="button">Închide</button></div>
+  </div></div>
+</div>
+
+<!-- Save view -->
+<div class="modal fade" id="viewModal" tabindex="-1">
+  <div class="modal-dialog"><div class="modal-content">
+    <form onsubmit="saveView(event)">
+      <div class="modal-header"><h5 class="modal-title">Salvează filtrul curent</h5></div>
+      <div class="modal-body">
+        <input id="viewName" class="form-control" placeholder="Nume vizualizare (ex: Expiră 7 zile)" required />
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" type="submit">Salvează</button>
+        <button class="btn btn-secondary" data-bs-dismiss="modal" type="button">Închide</button>
+      </div>
+    </form>
+  </div></div>
+</div>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+/* ===================== DATA MODEL ===================== */
+const LS_KEY = "membersDB_v1";
+const DEFAULT = () => ({
+  members: [],
+  audit: [],
+  views: []
+});
+
+const PLAN_PRICE = { Standard: 200, VIP: 500, Family: 350, Premium: 800, Anual: 1200 };
+const GRACE_DAYS = 3;
+const MAX_VISITS_PER_DAY = 3;
+
+/* ===================== UTIL ===================== */
+const fmtDate = (d) => new Date(d).toISOString().slice(0,10);
+const todayISO = () => new Date().toISOString().slice(0,10);
+const addDays = (iso, n) => fmtDate(new Date(new Date(iso).getTime() + n*86400000));
+const daysUntil = (iso) => Math.floor((new Date(iso) - new Date(todayISO()))/86400000);
+const idNow = () => Date.now();
+const codeCard = () => "M-" + Math.random().toString(36).slice(2,10).toUpperCase();
+
+function loadDB(){
+  try {
+    const data = JSON.parse(localStorage.getItem(LS_KEY));
+    return { ...DEFAULT(), ...(data||{}) };
+  } catch { return DEFAULT(); }
+}
+let DB = loadDB();
+function persist(){ localStorage.setItem(LS_KEY, JSON.stringify(DB)); renderAll(); }
+function logAudit(memberId, name, action, details){
+  DB.audit.unshift({ t: new Date().toLocaleString(), memberId, name, action, details });
+  if(DB.audit.length > 5000) DB.audit.pop();
+}
+
+/* ===================== STATUS ENGINE ===================== */
+function recalcMemberStatus(m){
+  // Derive status from dates unless paused/suspended
+  const now = todayISO();
+  if(m.status === "Paused" || m.status === "Suspended") return m.status;
+  if(m.endDate < now){
+    const withinGrace = daysUntil(addDays(m.endDate, GRACE_DAYS)) >= 0;
+    m.status = withinGrace ? "Expired" : "Expired"; // keep simple, could show "Grace"
+  } else {
+    m.status = "Active";
+  }
+  return m.status;
+}
+function recalcStatuses(){
+  DB.members.forEach(recalcMemberStatus);
+  persist();
+}
+
+/* ===================== RENDER ===================== */
+function renderKPIs(){
+  let active=0, expired=0, soon=0, revenue=0;
+  const in7 = addDays(todayISO(),7);
+  DB.members.forEach(m=>{
+    recalcMemberStatus(m);
+    if(m.status==="Active") active++;
+    if(m.endDate < todayISO()) expired++;
+    if(m.endDate >= todayISO() && m.endDate <= in7) soon++;
+    revenue += (m.paidTotal||0);
+  });
+  document.getElementById("kpiActive").textContent = active;
+  document.getElementById("kpiExpired").textContent = expired;
+  document.getElementById("kpiSoon").textContent = soon;
+  document.getElementById("kpiRevenue").textContent = `${revenue} RON`;
+}
+
+function matchesFilters(m){
+  const q = document.getElementById("searchInput").value.toLowerCase();
+  const st = document.getElementById("statusFilter").value;
+  const pl = document.getElementById("planFilter").value;
+  const soon = document.getElementById("expSoon").checked;
+  const in7 = addDays(todayISO(),7);
+
+  let ok = true;
+  if(q){
+    ok = (m.name.toLowerCase().includes(q) || m.cnp.includes(q) || (m.email||"").toLowerCase().includes(q));
+  }
+  if(ok && st) ok = m.status === st;
+  if(ok && pl) ok = m.plan === pl;
+  if(ok && soon) ok = (m.endDate >= todayISO() && m.endDate <= in7);
+  return ok;
+}
+
+function renderViewsMenu(){
+  const menu = document.getElementById("viewsMenu");
+  menu.innerHTML = "";
+  if(DB.views.length === 0){
+    const li=document.createElement("li"); li.innerHTML='<span class="dropdown-item-text text-muted">Nicio vedere salvată</span>'; menu.appendChild(li); return;
+  }
+  DB.views.forEach((v, idx)=>{
+    const li=document.createElement("li");
+    li.innerHTML = `<a class="dropdown-item" href="#" onclick="applyView(${idx})">${v.name}</a>`;
+    menu.appendChild(li);
+  });
+}
+
+function renderTable(){
+  const tbody = document.getElementById("memberTable");
+  tbody.innerHTML = "";
+  DB.members.forEach(m=>recalcMemberStatus(m));
+  const rows = DB.members.filter(matchesFilters);
+  rows.forEach(m=>{
+    const tr = document.createElement("tr");
+
+    const statusBadge = m.status==="Active" ? "success" :
+                        m.status==="Paused" ? "warning" :
+                        m.status==="Suspended" ? "danger" : "secondary";
+
+    tr.innerHTML = `
+      <td><input type="checkbox" class="rowchk" data-id="${m.id}"></td>
+      <td>${m.name}</td>
+      <td>${m.cnp}</td>
+      <td>${m.email||""}</td>
+      <td>${m.phone||""}</td>
+      <td>${m.plan}</td>
+      <td>${m.startDate}</td>
+      <td>${m.endDate}</td>
+      <td><span class="badge bg-${statusBadge} status-pill">${m.status}</span></td>
+      <td>${m.visitsToday||0}</td>
+      <td>${m.allowGuests||0}</td>
+      <td>${m.points||0}</td>
+      <td><code>${m.card}</code></td>
+      <td>
+        <div class="btn-group">
+          <button class="btn btn-sm btn-success" title="Check-in" onclick="openCheckin(${m.id})"><i class="bi bi-person-walking"></i></button>
+          <button class="btn btn-sm btn-info" title="Editează" onclick="openEdit(${m.id})"><i class="bi bi-pencil"></i></button>
+          <button class="btn btn-sm btn-secondary" title="Reînnoire" onclick="openRenew(${m.id})"><i class="bi bi-arrow-up-circle"></i></button>
+          <button class="btn btn-sm btn-outline-dark" title="QR" onclick="showQR('${m.card}')"><i class="bi bi-qr-code"></i></button>
+
+          <div class="btn-group">
+            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">Mai mult</button>
+            <ul class="dropdown-menu dropdown-menu-end">
+              <li><a class="dropdown-item" href="#" onclick="togglePause(${m.id})">${m.status==='Paused'?'Reia':'Pauză'}</a></li>
+              <li><a class="dropdown-item" href="#" onclick="toggleSuspend(${m.id})">${m.status==='Suspended'?'Activează':'Suspendă'}</a></li>
+              <li><a class="dropdown-item" href="#" onclick="openPoints(${m.id}, true)">Adaugă puncte</a></li>
+              <li><a class="dropdown-item" href="#" onclick="openPoints(${m.id}, false)">Consumă puncte</a></li>
+              <li><a class="dropdown-item" href="#" onclick="openAddon(${m.id})">Add-on</a></li>
+              <li><a class="dropdown-item" href="#" onclick="gdprExport(${m.id})">GDPR Export</a></li>
+              <li><a class="dropdown-item text-warning" href="#" onclick="gdprAnonymize(${m.id})">GDPR Anonimizare</a></li>
+              <li><a class="dropdown-item" href="#" onclick="showHistory(${m.id})">Istoric & Audit</a></li>
+              <li><hr class="dropdown-divider"></li>
+              <li><a class="dropdown-item text-danger" href="#" onclick="deleteMember(${m.id})">Șterge</a></li>
+            </ul>
+          </div>
+        </div>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+  // KPIs after filtering base metrics
+  renderKPIs();
+}
+
+function renderAuditTable(forMemberId=null){
+  const tbody = document.getElementById("historyTable");
+  tbody.innerHTML = "";
+  (DB.audit).filter(a=> forMemberId? a.memberId===forMemberId : true).forEach(a=>{
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${a.t}</td><td>${a.name||""}</td><td>${a.action}</td><td>${a.details||""}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function renderAll(){
+  renderTable();
+  renderViewsMenu();
+}
+
+/* ===================== SAVE VIEW ===================== */
+function openSaveViewModal(){
+  document.getElementById("viewName").value = "";
+  new bootstrap.Modal(document.getElementById("viewModal")).show();
+}
+function saveView(e){
+  e.preventDefault();
+  const v = {
+    name: document.getElementById("viewName").value.trim(),
+    status: document.getElementById("statusFilter").value,
+    plan: document.getElementById("planFilter").value,
+    expSoon: document.getElementById("expSoon").checked,
+    query: document.getElementById("searchInput").value
+  };
+  DB.views.push(v);
+  persist();
+  bootstrap.Modal.getInstance(document.getElementById("viewModal")).hide();
+}
+function applyView(idx){
+  const v = DB.views[idx];
+  document.getElementById("statusFilter").value = v.status;
+  document.getElementById("planFilter").value = v.plan;
+  document.getElementById("expSoon").checked = !!v.expSoon;
+  document.getElementById("searchInput").value = v.query || "";
+  renderTable();
+}
+
+/* ===================== MEMBER CRUD ===================== */
+function openEdit(id){
+  const m = DB.members.find(x=>x.id===id); if(!m) return;
+  document.getElementById("memberModalTitle").textContent = "Editează membru";
+  document.getElementById("memId").value = m.id;
+  memName.value=m.name; memCnp.value=m.cnp; memEmail.value=m.email||""; memPhone.value=m.phone||"";
+  memPlan.value=m.plan; memStart.value=m.startDate; memDuration.value="30";
+  memPerks.value = m.perks||[];
+  memBlackout.value = (m.blackout||[]).join(",");
+  memGuests.value = m.allowGuests||0;
+  memPoints.value = m.points||0;
+  calcFormPrice();
+  new bootstrap.Modal(document.getElementById("memberModal")).show();
+}
+
+function calcFormPrice(){
+  const plan = document.getElementById("memPlan").value;
+  const dur = +document.getElementById("memDuration").value;
+  const base = PLAN_PRICE[plan] || 0;
+  document.getElementById("memPrice").value = Math.round(base * (dur/30)) + " RON";
+}
+["memPlan","memDuration"].forEach(id=>document.getElementById(id).addEventListener("change", calcFormPrice));
+
+function saveMember(e){
+  e.preventDefault();
+  const id = document.getElementById("memId").value;
+  const name = memName.value.trim();
+  const cnp = memCnp.value.trim();
+  const email = memEmail.value.trim();
+  const phone = memPhone.value.trim();
+  if(!/^\d{13}$/.test(cnp)) { alert("CNP invalid (13 cifre)."); return; }
+
+  const plan = memPlan.value;
+  const start = memStart.value || todayISO();
+  const dur = +memDuration.value;
+  const end = addDays(start, dur);
+  const perks = Array.from(memPerks.selectedOptions).map(o=>o.value);
+  const blackout = memBlackout.value.trim()? memBlackout.value.split(",").map(s=>s.trim()) : [];
+  const allowGuests = +memGuests.value||0;
+  const points = +memPoints.value||0;
+  const price = Math.round((PLAN_PRICE[plan]||0) * (dur/30));
+
+  if(id){ // edit
+    const m = DB.members.find(x=>x.id==id); if(!m) return;
+    Object.assign(m, { name, cnp, email, phone, plan, startDate:start, endDate:end, perks, blackout, allowGuests, points });
+    recalcMemberStatus(m);
+    logAudit(m.id, m.name, "edit", `plan=${plan}, end=${end}`);
+  } else {
+    if(DB.members.find(x=>x.cnp===cnp)){ alert("Există deja un membru cu acest CNP."); return; }
+    const m = {
+      id: idNow(), name, cnp, email, phone,
+      plan, startDate:start, endDate:end, status:"Active",
+      perks, addons:[], blackout, allowGuests,
+      visitsToday:0, lastVisitDate:null, points,
+      card: codeCard(),
+      paidTotal: price,
+      history:[{t: todayISO(), action:"created"}]
+    };
+    DB.members.unshift(m);
+    logAudit(m.id, m.name, "create", `plan=${plan}, price=${price}`);
+    // adaug și în clientsDB
+    try {
+      const clients = JSON.parse(localStorage.getItem("clientsDB")) || [];
+      if(!clients.find(c=>c.cnp===cnp)){
+        clients.push({id:m.id, name:m.name, cnp:m.cnp, email:m.email, phone:m.phone});
+        localStorage.setItem("clientsDB", JSON.stringify(clients));
+      }
+    } catch {}
+  }
+  persist();
+  bootstrap.Modal.getInstance(document.getElementById("memberModal")).hide();
+  document.getElementById("memberForm").reset();
+  document.getElementById("memId").value="";
+  document.getElementById("memberModalTitle").textContent="Membru nou";
+}
+
+/* ===================== RENEW ===================== */
+let renewMember;
+function openRenew(id){
+  renewMember = DB.members.find(x=>x.id===id); if(!renewMember) return;
+  document.getElementById("renewId").value = renewMember.id;
+  document.getElementById("renewDuration").value="30";
+  document.getElementById("renewPlan").value="";
+  updateRenewPrice();
+  new bootstrap.Modal(document.getElementById("renewModal")).show();
+}
+function updateRenewPrice(){
+  const dur = +document.getElementById("renewDuration").value;
+  const plan = document.getElementById("renewPlan").value || (renewMember?.plan || "Standard");
+  const price = Math.round((PLAN_PRICE[plan]||0) * (dur/30));
+  document.getElementById("renewPrice").value = price + " RON";
+}
+["renewDuration","renewPlan"].forEach(id=>document.getElementById(id).addEventListener("change", updateRenewPrice));
+
+function submitRenew(e){
+  e.preventDefault();
+  const id = +document.getElementById("renewId").value;
+  const m = DB.members.find(x=>x.id===id); if(!m) return;
+  const dur = +document.getElementById("renewDuration").value;
+  const planSel = document.getElementById("renewPlan").value;
+  const newPlan = planSel || m.plan;
+  const price = Math.round((PLAN_PRICE[newPlan]||0) * (dur/30));
+
+  const baseDate = (m.endDate > todayISO()) ? m.endDate : todayISO();
+  m.endDate = addDays(baseDate, dur);
+  m.plan = newPlan;
+  m.paidTotal = (m.paidTotal||0) + price;
+  recalcMemberStatus(m);
+  logAudit(m.id, m.name, "renew", `+${dur} zile, plan=${newPlan}, price=${price}`);
+  persist();
+  bootstrap.Modal.getInstance(document.getElementById("renewModal")).hide();
+}
+
+/* ===================== PAUSE / SUSPEND ===================== */
+function togglePause(id){
+  const m = DB.members.find(x=>x.id===id); if(!m) return;
+  if(m.status==="Paused"){ m.status="Active"; logAudit(m.id, m.name, "resume", ""); }
+  else { m.status="Paused"; logAudit(m.id, m.name, "pause", ""); }
+  persist();
+}
+function toggleSuspend(id){
+  const m = DB.members.find(x=>x.id===id); if(!m) return;
+  if(m.status==="Suspended"){ m.status="Active"; logAudit(m.id, m.name, "unsuspend", ""); }
+  else { m.status="Suspended"; logAudit(m.id, m.name, "suspend", ""); }
+  persist();
+}
+
+/* ===================== CHECK-IN ===================== */
+let checkMember;
+function openCheckin(id){
+  checkMember = DB.members.find(x=>x.id===id); if(!checkMember) return;
+  document.getElementById("checkId").value = checkMember.id;
+  document.getElementById("checkGuests").value = 0;
+  document.getElementById("checkConsent").checked = false;
+  const info = `Limite: max ${MAX_VISITS_PER_DAY}/zi • Invitați disponibili: ${checkMember.allowGuests||0} • Status: ${checkMember.status}`;
+  document.getElementById("checkinInfo").textContent = info;
+  new bootstrap.Modal(document.getElementById("checkinModal")).show();
+}
+function submitCheckin(e){
+  e.preventDefault();
+  const id = +document.getElementById("checkId").value;
+  const guests = +document.getElementById("checkGuests").value || 0;
+  const consent = document.getElementById("checkConsent").checked;
+  const m = DB.members.find(x=>x.id===id); if(!m) return;
+
+  if(!consent){ alert("Trebuie acord/waiver bifat."); return; }
+  if(m.status!=="Active"){ alert(`Check-in refuzat: status ${m.status}.`); return; }
+  if((m.blackout||[]).includes(todayISO())){ alert("Zi de blackout pentru acest membru."); return; }
+
+  // reset daily counter if new day
+  if(m.lastVisitDate !== todayISO()){ m.visitsToday = 0; }
+  if((m.visitsToday||0) >= MAX_VISITS_PER_DAY){ alert("Limită vizite/zi atinsă."); return; }
+  if((m.allowGuests||0) < guests){ alert("Invitați insuficienți."); return; }
+
+  m.visitsToday = (m.visitsToday||0) + 1;
+  m.lastVisitDate = todayISO();
+  m.allowGuests = (m.allowGuests||0) - guests;
+  logAudit(m.id, m.name, "checkin", `guests=${guests}`);
+  persist();
+  bootstrap.Modal.getInstance(document.getElementById("checkinModal")).hide();
+}
+
+/* ===================== POINTS ===================== */
+let pointsAdd = true;
+function openPoints(id, add){
+  pointsAdd = add;
+  document.getElementById("pointsId").value = id;
+  document.getElementById("pointsQty").value = 10;
+  document.getElementById("pointsTitle").textContent = add ? "Adaugă puncte" : "Consumă puncte";
+  new bootstrap.Modal(document.getElementById("pointsModal")).show();
+}
+function submitPoints(e){
+  e.preventDefault();
+  const id = +document.getElementById("pointsId").value;
+  const qty = +document.getElementById("pointsQty").value || 0;
+  const m = DB.members.find(x=>x.id===id); if(!m) return;
+  if(!pointsAdd && (m.points||0) < qty){ alert("Puncte insuficiente."); return; }
+  m.points = (m.points||0) + (pointsAdd? qty : -qty);
+  logAudit(m.id, m.name, pointsAdd? "points_add":"points_spend", `qty=${qty}`);
+  persist();
+  bootstrap.Modal.getInstance(document.getElementById("pointsModal")).hide();
+}
+
+/* ===================== ADD-ON ===================== */
+function openAddon(id){
+  document.getElementById("addonId").value = id;
+  document.getElementById("addonName").value = "Parking";
+  document.getElementById("addonUntil").value = todayISO();
+  new bootstrap.Modal(document.getElementById("addonModal")).show();
+}
+function submitAddon(e){
+  e.preventDefault();
+  const id = +document.getElementById("addonId").value;
+  const name = document.getElementById("addonName").value;
+  const until = document.getElementById("addonUntil").value;
+  const m = DB.members.find(x=>x.id===id); if(!m) return;
+  m.addons = m.addons || [];
+  m.addons.push({ name, until });
+  logAudit(m.id, m.name, "addon_add", `${name} până la ${until}`);
+  persist();
+  bootstrap.Modal.getInstance(document.getElementById("addonModal")).hide();
+}
+
+/* ===================== QR ===================== */
+function showQR(code){
+  document.getElementById("qrCanvas").innerHTML = "";
+  document.getElementById("qrCodeText").textContent = code;
+  QRCode.toCanvas(code, { margin:1, width:220 }, function (err, canvas) {
+    if(!err){ document.getElementById("qrCanvas").appendChild(canvas); }
+  });
+  new bootstrap.Modal(document.getElementById("qrModal")).show();
+}
+
+/* ===================== GDPR ===================== */
+function gdprExport(id){
+  const m = DB.members.find(x=>x.id===id); if(!m) return;
+  const blob = new Blob([JSON.stringify(m, null, 2)], {type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `member_${m.cnp}.json`;
+  a.click();
+  logAudit(m.id, m.name, "gdpr_export", "");
+}
+function gdprAnonymize(id){
+  const m = DB.members.find(x=>x.id===id); if(!m) return;
+  m.name = "Anonim";
+  m.email = "";
+  m.phone = "";
+  logAudit(m.id, m.name, "gdpr_anonymize", "");
+  persist();
+}
+
+/* ===================== DELETE ===================== */
+function deleteMember(id){
+  const m = DB.members.find(x=>x.id===id);
+  if(!m) return;
+  if(!confirm(`Ștergi membrul ${m.name}?`)) return;
+  DB.members = DB.members.filter(x=>x.id!==id);
+  logAudit(id, m.name, "delete", "");
+  persist();
+}
+
+/* ===================== BULK ===================== */
+function selectedIds(){
+  return Array.from(document.querySelectorAll(".rowchk:checked")).map(cb=>+cb.dataset.id);
+}
+function toggleAll(src){
+  document.querySelectorAll(".rowchk").forEach(cb=> cb.checked = src.checked);
+}
+function bulkRenew(days){
+  const ids = selectedIds(); if(!ids.length) return alert("Selectează membri.");
+  ids.forEach(id=>{
+    const m = DB.members.find(x=>x.id===id); if(!m) return;
+    const base = (m.endDate > todayISO()) ? m.endDate : todayISO();
+    m.endDate = addDays(base, days);
+    const price = Math.round((PLAN_PRICE[m.plan]||0) * (days/30));
+    m.paidTotal = (m.paidTotal||0) + price;
+    logAudit(m.id, m.name, "bulk_renew", `+${days} zile, +${price} RON`);
+  });
+  persist();
+}
+function bulkSuspend(){
+  const ids = selectedIds(); if(!ids.length) return alert("Selectează membri.");
+  ids.forEach(id=>{ const m = DB.members.find(x=>x.id===id); if(m){ m.status="Suspended"; logAudit(m.id, m.name, "bulk_suspend",""); }});
+  persist();
+}
+function bulkReminder(){
+  const ids = selectedIds(); if(!ids.length) return alert("Selectează membri.");
+  ids.forEach(id=>{
+    const m = DB.members.find(x=>x.id===id); if(!m) return;
+    const days = daysUntil(m.endDate);
+    if(days >=0 && days <=7){
+      m.lastReminder = todayISO();
+      logAudit(m.id, m.name, "reminder_sent", `exp în ${days} zile`);
+    }
+  });
+  persist();
+}
+function bulkDelete(){
+  const ids = selectedIds(); if(!ids.length) return alert("Selectează membri.");
+  if(!confirm("Ștergi toți membrii selectați?")) return;
+  DB.members = DB.members.filter(m=> !ids.includes(m.id));
+  logAudit(null, "bulk", "bulk_delete", `${ids.length} membri`);
+  persist();
+}
+
+/* ===================== EXPORT / IMPORT / CLEAR ===================== */
+function exportCSV(){
+  const headers = ["Nume","CNP","Email","Telefon","Plan","Start","End","Status","ViziteAzi","Invitati","Puncte","Card","Perks","Addons","Blackout","PaidTotal"];
+  const rows = DB.members.map(m=>[
+    m.name, m.cnp, m.email||"", m.phone||"", m.plan, m.startDate, m.endDate, m.status,
+    m.visitsToday||0, m.allowGuests||0, m.points||0, m.card,
+    (m.perks||[]).join("|"), (m.addons||[]).map(a=>a.name+":"+a.until).join("|"), (m.blackout||[]).join("|"),
+    m.paidTotal||0
+  ]);
+  const csv = [headers.join(","), ...rows.map(r=>r.map(x=>`"${String(x).replaceAll('"','""')}"`).join(","))].join("\n");
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));
+  a.download="membri.csv"; a.click();
+}
+function exportJSON(){
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(DB)],{type:"application/json"}));
+  a.download="membri.json"; a.click();
+}
+function importJSON(){
+  const i=document.createElement("input"); i.type="file"; i.accept=".json";
+  i.onchange=e=>{
+    const r=new FileReader();
+    r.onload=()=>{
+      try {
+        const data = JSON.parse(r.result);
+        DB = { ...DEFAULT(), ...data };
+        persist();
+      } catch { alert("Fișier invalid."); }
+    };
+    r.readAsText(e.target.files[0]);
+  };
+  i.click();
+}
+function clearAll(){
+  if(!confirm("Ștergi toate datele de membri?")) return;
+  DB = DEFAULT(); persist();
+}
+
+/* ===================== HISTORY ===================== */
+function showHistory(id){
+  renderAuditTable(id);
+  new bootstrap.Modal(document.getElementById("historyModal")).show();
+}
+
+/* ===================== INIT ===================== */
+function renderAll(){ renderTable(); renderViewsMenu(); }
+document.addEventListener("DOMContentLoaded", ()=>{
+  // default start date in form
+  document.getElementById("memStart").value = todayISO();
+  calcFormPrice();
+  renderAll();
+});
+</script>
+</body>
+</html>

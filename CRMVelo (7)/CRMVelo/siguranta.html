@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8" />
+  <title>Velocity Park CRM – Siguranță & Incidente</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" />
+  <style>
+    body{background:#eceff1;font-family:'Segoe UI',sans-serif}
+    .sidebar{height:100vh;width:260px;background:#2f3640;position:fixed;top:0;left:0;padding-top:20px}
+    .sidebar h4{color:#dcdde1;padding:0 20px;margin-bottom:20px;font-weight:600}
+    .module-btn{display:flex;align-items:center;gap:.5rem;padding:12px 20px;margin:5px 10px;border-radius:8px;color:#dcdde1;text-decoration:none;font-weight:500}
+    .module-btn:hover{background:#353b48;color:#fff}
+    .content{margin-left:280px;padding:24px}
+    .panel{background:#fff;border-radius:12px;padding:14px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+    .kpi-card{background:#fff;border-radius:12px;padding:18px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+    .toolbar .btn,.toolbar .form-control,.toolbar .form-select{margin:4px}
+    .badge-pill{font-size:.75rem}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+    .incident-card{background:#fff;border-radius:12px;padding:12px;box-shadow:0 2px 8px rgba(0,0,0,.08);border-left:6px solid #95a5a6}
+    .sev-Minor{border-left-color:#2ecc71}
+    .sev-Mediu{border-left-color:#f1c40f}
+    .sev-Major{border-left-color:#e67e22}
+    .sev-Critic{border-left-color:#e74c3c}
+    .badge-status{font-size:.7rem}
+    .table thead th{white-space:nowrap}
+    @media (max-width: 992px){ .content{margin-left:0;padding:16px} .sidebar{position:static;height:auto;width:100%} }
+  </style>
+</head>
+<body>
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <h4>Velocity Park</h4>
+   <a href="dashboard.html" class="module-btn"><i class="bi bi-speedometer2"></i> Dashboard & KPIs</a>
+  <a href="rezervari.html" class="module-btn"><i class="bi bi-ticket-perforated"></i> Rezervări & Bilete</a>
+  <a href="membri.html" class="module-btn"><i class="bi bi-person-badge"></i> Membri & Abonamente</a>
+  <a href="clienti.html" class="module-btn"><i class="bi bi-people"></i> Clienți</a>
+  <a href="vanzari.html" class="module-btn"><i class="bi bi-cart-check"></i> POS & Vânzări</a>
+  <a href="event.html" class="module-btn"><i class="bi bi-calendar-event"></i> Evenimente & Show-uri</a>
+  <a href="timer.html" class="module-btn"><i class="bi bi-joystick"></i>Timer Joaca</a>
+  <a href="mentenanta.html" class="module-btn"><i class="bi bi-tools"></i> Mentenanță</a>
+  <a href="siguranta.html" class="module-btn"><i class="bi bi-shield-check"></i> Siguranță & Incidente</a>
+  <a href="inventar.html" class="module-btn"><i class="bi bi-box-seam"></i> Inventar</a>
+  <a href="furnizori.html" class="module-btn"><i class="bi bi-truck"></i> Furnizori</a>
+  <a href="#" class="module-btn"><i class="bi bi-gear"></i> Setări</a>
+  </div>
+
+  <div class="content">
+    <h1 class="mb-2">Siguranță & Incidente</h1>
+
+    <!-- Toolbar -->
+    <div class="toolbar panel d-flex flex-wrap align-items-center mb-3">
+      <button class="btn btn-primary btn-sm" onclick="openIncidentModal()"><i class="bi bi-plus-circle"></i> Incident nou</button>
+      <button class="btn btn-outline-secondary btn-sm" onclick="exportCSV()"><i class="bi bi-filetype-csv"></i> Export CSV</button>
+      <button class="btn btn-outline-success btn-sm" onclick="exportJSON()"><i class="bi bi-filetype-json"></i> Export JSON</button>
+      <button class="btn btn-outline-warning btn-sm" onclick="importJSON()"><i class="bi bi-cloud-arrow-down"></i> Import JSON</button>
+      <button class="btn btn-outline-dark btn-sm" onclick="backupAll()"><i class="bi bi-archive"></i> Backup All</button>
+      <button class="btn btn-outline-dark btn-sm" onclick="restoreAll()"><i class="bi bi-upload"></i> Restore All</button>
+      <div class="vr mx-2"></div>
+      <input id="q" class="form-control form-control-sm" placeholder="Caută descriere/locație/responsabil" oninput="renderAll()" style="min-width:220px">
+      <select id="fType" class="form-select form-select-sm" onchange="renderAll()"><option value="">Tip: toate</option><option>Medical</option><option>Tehnic</option><option>Securitate</option><option>Pierderi</option><option>Altele</option></select>
+      <select id="fSev" class="form-select form-select-sm" onchange="renderAll()"><option value="">Severitate: toate</option><option>Minor</option><option>Mediu</option><option>Major</option><option>Critic</option></select>
+      <select id="fStat" class="form-select form-select-sm" onchange="renderAll()"><option value="">Status: toate</option><option>Nou</option><option>În curs</option><option>Rezolvat</option><option>Arhivat</option></select>
+      <select id="sortSel" class="form-select form-select-sm" onchange="renderAll()">
+        <option value="date_desc">Sort: dată ↓</option>
+        <option value="date_asc">Sort: dată ↑</option>
+        <option value="sev">Sort: severitate</option>
+        <option value="status">Sort: status</option>
+      </select>
+      <button class="btn btn-sm btn-outline-secondary" onclick="resetFilters()"><i class="bi bi-sliders"></i> Reset filtre</button>
+      <div class="vr mx-2"></div>
+      <div class="form-check form-switch">
+        <input class="form-check-input" type="checkbox" id="sndEnable">
+        <label class="form-check-label" for="sndEnable">Alerte sonore</label>
+      </div>
+      <select id="sndTheme" class="form-select form-select-sm" style="width:140px">
+        <option value="beep">Beep</option>
+        <option value="chime">Chime</option>
+        <option value="siren">Sirenă</option>
+      </select>
+      <button class="btn btn-sm btn-outline-secondary" onclick="Sound.testWarn()">Test avertizare</button>
+      <button class="btn btn-sm btn-outline-danger" onclick="Sound.testAlarm()">Test alarmă</button>
+    </div>
+
+    <!-- KPIs -->
+    <div class="row g-3 mb-3">
+      <div class="col-md-3"><div class="kpi-card"><h6>Incidente azi</h6><h2 id="kpiToday">0</h2></div></div>
+      <div class="col-md-3"><div class="kpi-card"><h6>Active acum</h6><h2 id="kpiActive">0</h2></div></div>
+      <div class="col-md-3"><div class="kpi-card"><h6>Rezolvate luna asta</h6><h2 id="kpiMonth">0</h2></div></div>
+      <div class="col-md-3"><div class="kpi-card"><h6>Timp mediu rezolvare</h6><h2 id="kpiMTTR">0h</h2></div></div>
+    </div>
+
+    <!-- Grid incidente active -->
+    <div id="cardsGrid" class="grid mb-3"></div>
+
+    <!-- Tabel detaliat -->
+    <div class="panel">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <strong>Lista incidente</strong>
+        <div class="small text-muted">Se afișează după filtrele de mai sus</div>
+      </div>
+      <div class="table-responsive" style="max-height:420px;overflow:auto;">
+        <table class="table table-sm table-hover align-middle">
+          <thead class="table-light">
+            <tr><th>Cod</th><th>Tip</th><th>Severitate</th><th>Descriere</th><th>Locație</th><th>Status</th><th>Responsabil</th><th>Data/Ora</th><th></th></tr>
+          </thead>
+          <tbody id="incTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== MODALS ===== -->
+  <!-- Add/Edit Incident -->
+  <div class="modal fade" id="incidentModal" tabindex="-1">
+    <div class="modal-dialog modal-lg"><div class="modal-content">
+      <form id="incidentForm" onsubmit="saveIncident(event)">
+        <div class="modal-header"><h5 class="modal-title" id="incTitle">Incident nou</h5></div>
+        <div class="modal-body row g-3">
+          <input type="hidden" id="incId">
+          <div class="col-md-4"><label class="form-label">Tip</label>
+            <select id="incType" class="form-select"><option>Medical</option><option>Tehnic</option><option>Securitate</option><option>Pierderi</option><option>Altele</option></select>
+          </div>
+          <div class="col-md-4"><label class="form-label">Severitate</label>
+            <select id="incSev" class="form-select"><option>Minor</option><option>Mediu</option><option>Major</option><option>Critic</option></select>
+          </div>
+          <div class="col-md-4"><label class="form-label">Status</label>
+            <select id="incStatus" class="form-select"><option>Nou</option><option>În curs</option><option>Rezolvat</option><option>Arhivat</option></select>
+          </div>
+          <div class="col-md-6"><label class="form-label">Locație</label><input id="incLoc" class="form-control" placeholder="Ex: Zona A – Tobogan"></div>
+          <div class="col-md-6"><label class="form-label">Responsabil</label><input id="incResp" class="form-control" placeholder="Nume staff"></div>
+          <div class="col-12"><label class="form-label">Descriere</label><textarea id="incDesc" class="form-control" rows="3" required></textarea></div>
+          <div class="col-md-6"><label class="form-label">Data/Ora</label><input id="incDate" type="datetime-local" class="form-control"></div>
+          <div class="col-md-6"><label class="form-label">Atașamente (nume fișier)</label><input id="incAttach" class="form-control" placeholder="ex: poza1.jpg"></div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-primary" type="submit">Salvează</button>
+          <button class="btn btn-secondary" data-bs-dismiss="modal" type="button">Închide</button>
+        </div>
+      </form>
+    </div></div>
+  </div>
+
+  <!-- Notes Modal -->
+  <div class="modal fade" id="notesModal" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title">Note incident</h5></div>
+      <div class="modal-body">
+        <input type="hidden" id="noteId">
+        <div class="input-group input-group-sm mb-2">
+          <span class="input-group-text">Notă</span>
+          <input id="noteText" class="form-control" placeholder="ex: aplicat pansament">
+          <button class="btn btn-outline-primary" onclick="addNote()">Adaugă</button>
+        </div>
+        <ul id="notesList" class="list-group list-group-flush small"></ul>
+      </div>
+      <div class="modal-footer"><button class="btn btn-secondary btn-sm" data-bs-dismiss="modal" type="button">Închide</button></div>
+    </div></div>
+  </div>
+
+  <!-- Import/Restore input hidden -->
+  <input id="fileInput" type="file" accept=".json" style="display:none" />
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    /* ===== DATA ===== */
+    const INC_KEY='incidentsDB_v1';
+    const SOUND_KEY='incSoundPrefs_v1';
+    const DEFAULT_DB=()=>({ incidents: [], settings:{ sound:true, theme:'beep' } });
+    function loadDB(){ try{ return { ...DEFAULT_DB(), ...(JSON.parse(localStorage.getItem(INC_KEY)||'{}')||{}) }; }catch{ return DEFAULT_DB(); } }
+    let DB = loadDB();
+    function persist(){ localStorage.setItem(INC_KEY, JSON.stringify(DB)); renderAll(); }
+
+    /* ===== SOUND ===== */
+    const Sound = (()=>{
+      let ctx=null; function ensure(){ if(!ctx){ try{ ctx=new (window.AudioContext||window.webkitAudioContext)(); }catch{} } }
+      function beep(freq=880,ms=180){ if(!DB.settings.sound||!ctx) return; const o=ctx.createOscillator();const g=ctx.createGain();o.frequency.value=freq;g.gain.value=0.7;o.connect(g).connect(ctx.destination);o.start();setTimeout(()=>o.stop(),ms); }
+      function chime(){ beep(660,160); setTimeout(()=>beep(990,160), 220); }
+      function siren(){ if(!DB.settings.sound||!ctx) return; const o=ctx.createOscillator(); const g=ctx.createGain();o.type='triangle'; g.gain.value=0.7; o.connect(g).connect(ctx.destination); o.start(); let t=0; const id=setInterval(()=>{ t+=0.05; o.frequency.value=600+300*Math.sin(t*6); if(t>1.4){ clearInterval(id); o.stop(); } }, 30); }
+      function warn(){ if(DB.settings.theme==='beep') beep(750,220); else if(DB.settings.theme==='chime') chime(); else siren(); }
+      function alarm(){ if(DB.settings.theme==='beep'){ beep(700,220); setTimeout(()=>beep(700,220),320); setTimeout(()=>beep(700,220),640); } else if(DB.settings.theme==='chime'){ chime(); setTimeout(chime,350); } else { siren(); setTimeout(siren,800); } }
+      return { ensure, warn, alarm, testWarn:warn, testAlarm:alarm };
+    })();
+
+    document.addEventListener('DOMContentLoaded',()=>{
+      // bind sound UI
+      document.getElementById('sndEnable').checked = !!DB.settings.sound;
+      document.getElementById('sndTheme').value = DB.settings.theme||'beep';
+      document.getElementById('sndEnable').addEventListener('change', e=>{ DB.settings.sound = e.target.checked; persist(); if(DB.settings.sound){ Sound.ensure(); Sound.testWarn(); } });
+      document.getElementById('sndTheme').addEventListener('change', e=>{ DB.settings.theme = e.target.value; persist(); });
+
+      // seed demo if empty
+      if(DB.incidents.length===0){
+        const now=new Date();
+        DB.incidents.push({ id:Date.now(), code:genCode(), type:'Tehnic', desc:'Defecțiune temporară la Carusel', location:'Carusel – Zona B', severity:'Mediu', status:'În curs', responsible:'Tech Team', date:new Date(now.getTime()-30*60000).toISOString(), notes:['Resetat panou control'], attachments:[], audit:[{t:new Date().toLocaleString(),a:'seed'}] });
+        DB.incidents.push({ id:Date.now()+1, code:genCode(), type:'Medical', desc:'Lovitură ușoară la genunchi', location:'Tobogan – Zona A', severity:'Minor', status:'Nou', responsible:'Asistent', date:new Date(now.getTime()-10*60000).toISOString(), notes:['Aplicat gheață'], attachments:[], audit:[{t:new Date().toLocaleString(),a:'seed'}] });
+        persist();
+      } else { renderAll(); }
+    });
+
+    /* ===== HELPERS ===== */
+    const fmtDate = d => new Date(d).toLocaleString();
+    function genCode(){ const n = (Math.floor(Math.random()*10000)).toString().padStart(4,'0'); return 'INC-'+n; }
+    const sevRank = s => ({'Minor':1,'Mediu':2,'Major':3,'Critic':4}[s]||0);
+    const statRank = s => ({'Nou':1,'În curs':2,'Rezolvat':3,'Arhivat':4}[s]||0);
+
+    function matchesFilters(inc){
+      const q=document.getElementById('q').value.toLowerCase();
+      const t=document.getElementById('fType').value; const se=document.getElementById('fSev').value; const st=document.getElementById('fStat').value;
+      let ok=true;
+      if(q){ ok = (inc.desc.toLowerCase().includes(q) || (inc.location||'').toLowerCase().includes(q) || (inc.responsible||'').toLowerCase().includes(q) || (inc.code||'').toLowerCase().includes(q)); }
+      if(ok && t) ok = inc.type===t;
+      if(ok && se) ok = inc.severity===se;
+      if(ok && st) ok = inc.status===st;
+      return ok;
+    }
+
+    function sortRows(rows){
+      const s=document.getElementById('sortSel').value;
+      if(s==='date_asc') rows.sort((a,b)=> new Date(a.date)-new Date(b.date));
+      else if(s==='sev') rows.sort((a,b)=> sevRank(b.severity)-sevRank(a.severity));
+      else if(s==='status') rows.sort((a,b)=> statRank(a.status)-statRank(b.status));
+      else rows.sort((a,b)=> new Date(b.date)-new Date(a.date));
+      return rows;
+    }
+
+    function resetFilters(){ q.value=''; fType.value=''; fSev.value=''; fStat.value=''; sortSel.value='date_desc'; renderAll(); }
+
+    /* ===== CRUD ===== */
+    function openIncidentModal(id){ const f=document.getElementById('incidentForm'); f.reset(); document.getElementById('incTitle').textContent=id?'Editează incident':'Incident nou'; incId.value=id||''; if(id){ const x=DB.incidents.find(i=>i.id===id); if(!x) return; incType.value=x.type; incSev.value=x.severity; incStatus.value=x.status; incLoc.value=x.location||''; incResp.value=x.responsible||''; incDesc.value=x.desc||''; incDate.value=new Date(x.date).toISOString().slice(0,16); incAttach.value=(x.attachments||[]).join(', '); } else { incDate.value=new Date().toISOString().slice(0,16); }
+      new bootstrap.Modal(document.getElementById('incidentModal')).show(); }
+
+    function saveIncident(e){ e.preventDefault();
+      const id = incId.value? +incId.value : Date.now();
+      const obj = { id,
+        code: incId.value? (DB.incidents.find(i=>i.id===id).code) : genCode(),
+        type: incType.value, desc: incDesc.value.trim(), location: incLoc.value.trim(), severity: incSev.value, status: incStatus.value,
+        responsible: incResp.value.trim(), date: new Date(incDate.value).toISOString(),
+        notes: incId.value? (DB.incidents.find(i=>i.id===id).notes||[]) : [],
+        attachments: incAttach.value? incAttach.value.split(',').map(s=>s.trim()).filter(Boolean) : (incId.value? (DB.incidents.find(i=>i.id===id).attachments||[]) : []),
+        audit: incId.value? (DB.incidents.find(i=>i.id===id).audit||[]).concat({t:new Date().toLocaleString(),a:'edited'}) : [{t:new Date().toLocaleString(),a:'created'}]
+      };
+      const idx=DB.incidents.findIndex(i=>i.id===id);
+      if(idx>=0) DB.incidents[idx]=obj; else DB.incidents.unshift(obj);
+      persist(); bootstrap.Modal.getInstance(document.getElementById('incidentModal')).hide();
+      if(obj.severity==='Critic' && (obj.status==='Nou'||obj.status==='În curs')){ Sound.ensure(); Sound.alarm(); }
+    }
+
+    function deleteIncident(id){ if(!confirm('Ștergi incidentul?')) return; DB.incidents = DB.incidents.filter(i=>i.id!==id); persist(); }
+
+    function changeStatus(id, st){ const x=DB.incidents.find(i=>i.id===id); if(!x) return; x.status=st; (x.audit=x.audit||[]).push({t:new Date().toLocaleString(),a:'status:'+st}); persist(); if(x.severity==='Critic' && (st==='Nou'||st==='În curs')){ Sound.ensure(); Sound.warn(); } }
+
+    /* ===== NOTES ===== */
+    function openNotes(id){ const x=DB.incidents.find(i=>i.id===id); if(!x) return; noteId.value=id; noteText.value=''; renderNotes(x); new bootstrap.Modal(document.getElementById('notesModal')).show(); }
+    function renderNotes(x){ const ul=document.getElementById('notesList'); ul.innerHTML=''; (x.notes||[]).forEach((n,i)=>{ const li=document.createElement('li'); li.className='list-group-item d-flex justify-content-between align-items-center'; li.innerHTML=`<span>${n}</span><button class='btn btn-sm btn-outline-danger' onclick='delNote(${x.id},${i})'>Șterge</button>`; ul.appendChild(li); }); }
+    function addNote(){ const id=+noteId.value; const x=DB.incidents.find(i=>i.id===id); if(!x) return; const t=noteText.value.trim(); if(!t) return; (x.notes=x.notes||[]).push(t); (x.audit=x.audit||[]).push({t:new Date().toLocaleString(),a:'note'}); noteText.value=''; persist(); renderNotes(x); }
+    function delNote(id,i){ const x=DB.incidents.find(o=>o.id===id); if(!x) return; x.notes.splice(i,1); persist(); renderNotes(x); }
+
+    /* ===== RENDER ===== */
+    function badgeStatus(s){ const map={ 'Nou':'primary','În curs':'warning','Rezolvat':'success','Arhivat':'secondary' }; return `<span class='badge bg-${map[s]||'secondary'} badge-status'>${s}</span>`; }
+
+    function renderCards(){ const grid=document.getElementById('cardsGrid'); grid.innerHTML='';
+      const rows = sortRows(DB.incidents.filter(matchesFilters).filter(x=> x.status==='Nou' || x.status==='În curs'));
+      rows.forEach(x=>{
+        const div=document.createElement('div'); div.className=`incident-card sev-${x.severity}`;
+        div.innerHTML=`<div class='d-flex justify-content-between align-items-start'>
+            <div>
+              <h5 class='mb-0'>${x.type} • <small class='text-muted'>${x.location||''}</small></h5>
+              <div class='small text-muted'>${x.code} • ${fmtDate(x.date)}</div>
+            </div>
+            ${badgeStatus(x.status)}
+          </div>
+          <div class='mt-2'>${x.desc}</div>
+          <div class='mt-2 small'><i class='bi bi-person-badge me-1'></i>${x.responsible||'-'}</div>
+          <div class='mt-2 d-flex flex-wrap gap-1'>
+            <button class='btn btn-sm btn-outline-primary' onclick='openIncidentModal(${x.id})'><i class="bi bi-pencil"></i></button>
+            <button class='btn btn-sm btn-outline-secondary' onclick='openNotes(${x.id})'><i class="bi bi-journal-text"></i> Note</button>
+            <div class='btn-group btn-group-sm'>
+              <button class='btn btn-outline-primary' onclick="changeStatus(${x.id},'Nou')">Nou</button>
+              <button class='btn btn-outline-warning' onclick="changeStatus(${x.id},'În curs')">În curs</button>
+              <button class='btn btn-outline-success' onclick="changeStatus(${x.id},'Rezolvat')">Rezolvat</button>
+              <button class='btn btn-outline-secondary' onclick="changeStatus(${x.id},'Arhivat')">Arhivat</button>
+            </div>
+            <button class='btn btn-sm btn-outline-danger' onclick='deleteIncident(${x.id})'><i class="bi bi-trash"></i></button>
+          </div>`;
+        grid.appendChild(div);
+      });
+    }
+
+    function renderTable(){ const tb=document.getElementById('incTable'); tb.innerHTML='';
+      const rows = sortRows(DB.incidents.filter(matchesFilters));
+      rows.forEach(x=>{
+        const tr=document.createElement('tr');
+        tr.innerHTML=`<td>${x.code}</td><td>${x.type}</td><td>${x.severity}</td><td>${x.desc}</td><td>${x.location||''}</td><td>${badgeStatus(x.status)}</td><td>${x.responsible||''}</td><td>${fmtDate(x.date)}</td>
+        <td class='text-end'>
+          <div class='btn-group btn-group-sm'>
+            <button class='btn btn-outline-secondary' onclick='openNotes(${x.id})'>Note</button>
+            <button class='btn btn-outline-primary' onclick='openIncidentModal(${x.id})'>Edit</button>
+            <button class='btn btn-outline-success' onclick="changeStatus(${x.id},'Rezolvat')">Rezolvă</button>
+            <button class='btn btn-outline-danger' onclick='deleteIncident(${x.id})'>Del</button>
+          </div>
+        </td>`;
+        tb.appendChild(tr);
+      });
+    }
+
+    function renderKPIs(){
+      const today = new Date().toISOString().slice(0,10);
+      const monthKey = new Date().toISOString().slice(0,7);
+      const incToday = DB.incidents.filter(i=> (i.date||'').slice(0,10)===today).length;
+      const active = DB.incidents.filter(i=> i.status==='Nou' || i.status==='În curs').length;
+      const monthResolved = DB.incidents.filter(i=> (i.status==='Rezolvat') && (i.date||'').slice(0,7)===monthKey).length;
+      // MTTR: media dintre data de creare (prima intrare audit) si momentul setării Rezolvat (din audit)
+      let totalH=0, cnt=0; DB.incidents.forEach(i=>{ const created=(i.audit||[]).find(a=>a.a==='created'); const resolved=(i.audit||[]).find(a=>a.a==='status:Rezolvat'); if(created && resolved){ const h=(new Date(resolved.t)-new Date(created.t))/3600000; if(!isNaN(h)){ totalH+=h; cnt++; } } });
+      const mttr = cnt? (totalH/cnt).toFixed(1)+'h' : '0h';
+      document.getElementById('kpiToday').textContent=incToday; document.getElementById('kpiActive').textContent=active; document.getElementById('kpiMonth').textContent=monthResolved; document.getElementById('kpiMTTR').textContent=mttr;
+    }
+
+    function renderAll(){ renderKPIs(); renderCards(); renderTable(); }
+
+    /* ===== EXPORT / IMPORT ===== */
+    function exportCSV(){ const headers=['Code','Type','Severity','Description','Location','Status','Responsible','Date','Notes','Attachments']; const rows=DB.incidents.map(i=>[i.code,i.type,i.severity,i.desc,i.location||'',i.status,i.responsible||'',i.date,(i.notes||[]).join('; '),(i.attachments||[]).join('; ')]); const csv=[headers.join(','),...rows.map(r=>r.map(x=>`"${String(x).replaceAll('"','""')}"`).join(','))].join('\n'); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download='incidente.csv'; a.click(); }
+    function exportJSON(){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(DB)],{type:'application/json'})); a.download='incidente.json'; a.click(); }
+    function importJSON(){ const i=document.getElementById('fileInput'); i.onchange=e=>{ const r=new FileReader(); r.onload=()=>{ try{ DB={...DEFAULT_DB(), ...JSON.parse(r.result)}; persist(); }catch{ alert('Fișier invalid'); } }; r.readAsText(e.target.files[0]); }; i.click(); }
+    function backupAll(){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(DB)],{type:'application/json'})); a.download='backup_incidente.json'; a.click(); }
+    function restoreAll(){ const i=document.getElementById('fileInput'); i.onchange=e=>{ const r=new FileReader(); r.onload=()=>{ try{ const all=JSON.parse(r.result); if(all.incidents){ DB=all; persist(); } }catch{ alert('Fișier invalid'); } }; r.readAsText(e.target.files[0]); }; i.click(); }
+
+    // Expose to window (for buttons)
+    window.openIncidentModal=openIncidentModal; window.saveIncident=saveIncident; window.deleteIncident=deleteIncident; window.changeStatus=changeStatus; window.openNotes=openNotes; window.addNote=addNote; window.delNote=delNote; window.exportCSV=exportCSV; window.exportJSON=exportJSON; window.importJSON=importJSON; window.backupAll=backupAll; window.restoreAll=restoreAll; window.resetFilters=resetFilters; window.renderAll=renderAll;
+  </script>
+</body>
+</html>

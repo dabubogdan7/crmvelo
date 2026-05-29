@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8" />
+  <title>Velocity Park CRM – Furnizori (Simplu)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" />
+  <style>
+    body{background:#eceff1;font-family:'Segoe UI',sans-serif}
+    .sidebar{height:100vh;width:260px;background:#2f3640;position:fixed;top:0;left:0;padding-top:20px}
+    .sidebar h4{color:#dcdde1;padding:0 20px;margin-bottom:20px;font-weight:600}
+    .module-btn{display:flex;align-items:center;gap:.5rem;padding:12px 20px;margin:5px 10px;border-radius:8px;color:#dcdde1;text-decoration:none;font-weight:500}
+    .module-btn:hover{background:#353b48;color:#fff}
+    .content{margin-left:280px;padding:24px}
+    .panel{background:#fff;border-radius:12px;padding:14px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+    .kpi-card{background:#fff;border-radius:12px;padding:18px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+    .toolbar .btn,.toolbar .form-control,.toolbar .form-select{margin:4px}
+    .table thead th{white-space:nowrap}
+    @media (max-width: 992px){ .content{margin-left:0;padding:16px} .sidebar{position:static;height:auto;width:100%} }
+  </style>
+</head>
+<body>
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <h4>Velocity Park</h4>
+  <a href="dashboard.html" class="module-btn"><i class="bi bi-speedometer2"></i> Dashboard & KPIs</a>
+  <a href="rezervari.html" class="module-btn"><i class="bi bi-ticket-perforated"></i> Rezervări & Bilete</a>
+  <a href="membri.html" class="module-btn"><i class="bi bi-person-badge"></i> Membri & Abonamente</a>
+  <a href="clienti.html" class="module-btn"><i class="bi bi-people"></i> Clienți</a>
+  <a href="vanzari.html" class="module-btn"><i class="bi bi-cart-check"></i> POS & Vânzări</a>
+  <a href="event.html" class="module-btn"><i class="bi bi-calendar-event"></i> Evenimente & Show-uri</a>
+  <a href="timer.html" class="module-btn"><i class="bi bi-joystick"></i>Timer Joaca</a>
+  <a href="mentenanta.html" class="module-btn"><i class="bi bi-tools"></i> Mentenanță</a>
+  <a href="siguranta.html" class="module-btn"><i class="bi bi-shield-check"></i> Siguranță & Incidente</a>
+  <a href="inventar.html" class="module-btn"><i class="bi bi-box-seam"></i> Inventar</a>
+  <a href="furnizori.html" class="module-btn"><i class="bi bi-truck"></i> Furnizori</a>
+  <a href="#" class="module-btn"><i class="bi bi-gear"></i> Setări</a>
+  </div>
+
+  <div class="content">
+    <h1 class="mb-2">Furnizori (Simplu)</h1>
+
+    <!-- Toolbar minimă -->
+    <div class="toolbar panel d-flex flex-wrap align-items-center mb-3">
+      <button class="btn btn-primary btn-sm" onclick="openSupplierModal()"><i class="bi bi-plus-circle"></i> Furnizor nou</button>
+      <input id="q" class="form-control form-control-sm" placeholder="Caută nume/CUI/contact" oninput="renderAll()" style="min-width:240px">
+      <select id="fStat" class="form-select form-select-sm" onchange="renderAll()">
+        <option value="">Status: toate</option>
+        <option>Activ</option>
+        <option>În evaluare</option>
+        <option>Suspendat</option>
+      </select>
+      <button class="btn btn-sm btn-outline-secondary" onclick="resetFilters()"><i class="bi bi-sliders"></i> Reset</button>
+      <div class="ms-auto d-flex flex-wrap align-items-center">
+        <button class="btn btn-outline-success btn-sm" onclick="exportJSON()"><i class="bi bi-filetype-json"></i> Export</button>
+        <button class="btn btn-outline-warning btn-sm" onclick="importJSON()"><i class="bi bi-cloud-arrow-down"></i> Import</button>
+      </div>
+    </div>
+
+    <!-- KPIs minimal -->
+    <div class="row g-3 mb-3">
+      <div class="col-md-4"><div class="kpi-card"><h6>Furnizori activi</h6><h2 id="kpiActive">0</h2></div></div>
+      <div class="col-md-4"><div class="kpi-card"><h6>Total furnizori</h6><h2 id="kpiAll">0</h2></div></div>
+      <div class="col-md-4"><div class="kpi-card"><h6>Contacte înregistrate</h6><h2 id="kpiContacts">0</h2></div></div>
+    </div>
+
+    <!-- Tabel furnizori -->
+    <div class="panel">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <strong>Lista furnizori</strong>
+        <div class="small text-muted">Simplu, curat, responsive</div>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle">
+          <thead class="table-light">
+            <tr><th>Nume</th><th>CUI</th><th>Status</th><th>Telefon</th><th>Email</th><th>Website</th><th></th></tr>
+          </thead>
+          <tbody id="supTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== MODAL Furnizor ===== -->
+  <div class="modal fade" id="supplierModal" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content">
+      <form id="supplierForm" onsubmit="saveSupplier(event)">
+        <div class="modal-header"><h5 class="modal-title" id="supTitle">Furnizor nou</h5></div>
+        <div class="modal-body row g-2">
+          <input type="hidden" id="sId">
+          <div class="col-md-6"><label class="form-label">Denumire</label><input id="sName" class="form-control" required></div>
+          <div class="col-md-6"><label class="form-label">CUI</label><input id="sCui" class="form-control"></div>
+          <div class="col-md-6"><label class="form-label">Telefon</label><input id="sPhone" class="form-control"></div>
+          <div class="col-md-6"><label class="form-label">Email</label><input id="sEmail" type="email" class="form-control"></div>
+          <div class="col-12"><label class="form-label">Website</label><input id="sWeb" class="form-control"></div>
+          <div class="col-12"><label class="form-label">Status</label><select id="sStatus" class="form-select"><option>Activ</option><option>În evaluare</option><option>Suspendat</option></select></div>
+          <div class="col-12"><label class="form-label">Notă</label><input id="sNote" class="form-control" placeholder="observații"></div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-primary" type="submit">Salvează</button>
+          <button class="btn btn-secondary" data-bs-dismiss="modal" type="button">Închide</button>
+        </div>
+      </form>
+    </div></div>
+  </div>
+
+  <!-- Hidden file input -->
+  <input id="fileInput" type="file" accept=".json" style="display:none" />
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    const SUP_KEY='suppliersDB_simple_v1';
+    const DEF=()=>({ suppliers:[] });
+    let DB = load();
+
+    function load(){ try{ return { ...DEF(), ...(JSON.parse(localStorage.getItem(SUP_KEY)||'{}')||{}) }; }catch{ return DEF(); } }
+    function save(){ localStorage.setItem(SUP_KEY, JSON.stringify(DB)); renderAll(); }
+
+    function openSupplierModal(id){ const f=document.getElementById('supplierForm'); f.reset(); supTitle.textContent=id?'Editează furnizor':'Furnizor nou'; sId.value=id||''; if(id){ const s=DB.suppliers.find(x=>x.id===id); if(!s) return; sName.value=s.name; sCui.value=s.cui||''; sPhone.value=s.phone||''; sEmail.value=s.email||''; sWeb.value=s.web||''; sStatus.value=s.status||'Activ'; sNote.value=s.note||''; } new bootstrap.Modal(document.getElementById('supplierModal')).show(); }
+
+    function saveSupplier(e){ e.preventDefault(); const id = sId.value? +sId.value : Date.now(); const obj={ id, name:sName.value.trim(), cui:sCui.value.trim(), phone:sPhone.value.trim(), email:sEmail.value.trim(), web:sWeb.value.trim(), status:sStatus.value, note:sNote.value.trim() };
+      const idx=DB.suppliers.findIndex(x=>x.id===id); if(idx>=0) DB.suppliers[idx]=obj; else DB.suppliers.unshift(obj); save(); bootstrap.Modal.getInstance(document.getElementById('supplierModal')).hide(); }
+
+    function delSupplier(id){ if(!confirm('Ștergi furnizorul?')) return; DB.suppliers = DB.suppliers.filter(x=>x.id!==id); save(); }
+
+    function matchesFilters(s){ const q=document.getElementById('q').value.toLowerCase(); const st=document.getElementById('fStat').value; let ok=true; if(q){ ok = s.name.toLowerCase().includes(q) || (s.cui||'').toLowerCase().includes(q) || (s.email||'').toLowerCase().includes(q); } if(ok && st) ok = s.status===st; return ok; }
+    function resetFilters(){ q.value=''; fStat.value=''; renderAll(); }
+
+    function renderKPIs(){ const all=DB.suppliers.length; const active=DB.suppliers.filter(s=>s.status==='Activ').length; const contacts=DB.suppliers.filter(s=>s.phone||s.email).length; kpiAll.textContent=all; kpiActive.textContent=active; kpiContacts.textContent=contacts; }
+
+    function renderTable(){ const tb=document.getElementById('supTable'); tb.innerHTML=''; DB.suppliers.filter(matchesFilters).sort((a,b)=> a.name.localeCompare(b.name)).forEach(s=>{ const tr=document.createElement('tr'); tr.innerHTML=`<td>${s.name}</td><td>${s.cui||''}</td><td><span class='badge ${s.status==='Activ'?'bg-success':(s.status==='Suspended'?'bg-danger':'bg-secondary')}'>${s.status}</span></td><td>${s.phone||''}</td><td>${s.email||''}</td><td>${s.web? `<a href='${s.web}' target='_blank'>${s.web}</a>`:''}</td>
+      <td class='text-end'><div class='btn-group btn-group-sm'><button class='btn btn-outline-primary' onclick='openSupplierModal(${s.id})'>Edit</button><button class='btn btn-outline-danger' onclick='delSupplier(${s.id})'>Del</button></div></td>`; tb.appendChild(tr); }); }
+
+    function renderAll(){ renderKPIs(); renderTable(); }
+
+    // export/import
+    function exportJSON(){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(DB)],{type:'application/json'})); a.download='furnizori_simple.json'; a.click(); }
+    function importJSON(){ const i=document.getElementById('fileInput'); i.onchange=e=>{ const r=new FileReader(); r.onload=()=>{ try{ DB={...DEF(), ...JSON.parse(r.result)}; save(); }catch{ alert('Fișier invalid'); } }; r.readAsText(e.target.files[0]); }; i.click(); }
+
+    // seed demo
+    document.addEventListener('DOMContentLoaded',()=>{ if(DB.suppliers.length===0){ DB.suppliers.push({ id:Date.now(), name:'Metro', cui:'RO123456', phone:'07xx', email:'contact@metro.ro', web:'https://metro.ro', status:'Activ', note:'' }); DB.suppliers.push({ id:Date.now()+1, name:'Aqua', cui:'RO654321', phone:'07yy', email:'sales@aqua.ro', web:'', status:'În evaluare', note:'' }); save(); } else { renderAll(); } });
+
+    // expose
+    window.openSupplierModal=openSupplierModal; window.saveSupplier=saveSupplier; window.delSupplier=delSupplier; window.exportJSON=exportJSON; window.importJSON=importJSON; window.resetFilters=resetFilters; window.renderAll=renderAll;
+  </script>
+</body>
+</html>

@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8" />
+  <title>Velocity Park CRM – Evenimente & Show-uri</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" />
+  <style>
+    body{background:#eceff1;font-family:'Segoe UI',sans-serif}
+    .sidebar{height:100vh;width:260px;background:#2f3640;position:fixed;top:0;left:0;padding-top:20px}
+    .sidebar h4{color:#dcdde1;padding:0 20px;margin-bottom:20px;font-weight:600}
+    .module-btn{display:flex;align-items:center;gap:.5rem;padding:12px 20px;margin:5px 10px;border-radius:8px;color:#dcdde1;text-decoration:none;font-weight:500}
+    .module-btn:hover{background:#353b48;color:#fff}
+    .content{margin-left:280px;padding:24px}
+    .panel{background:#fff;border-radius:12px;padding:14px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+    .kpi-card{background:#fff;border-radius:12px;padding:18px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+    .toolbar .btn,.toolbar .form-control,.toolbar .form-select{margin:4px}
+    .badge-pill{font-size:.75rem}
+    .calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+    .cal-cell{background:#fff;border-radius:10px;padding:8px;min-height:110px;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+    .cal-date{font-size:.8rem;color:#666}
+    .evt-chip{display:block;background:#f1f2f6;border-radius:8px;padding:4px 6px;margin-top:6px;font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .table thead th{white-space:nowrap}
+    .pill{font-size:.75rem}
+  </style>
+</head>
+<body>
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <h4>Velocity Park</h4>
+  <a href="dashboard.html" class="module-btn"><i class="bi bi-speedometer2"></i> Dashboard & KPIs</a>
+  <a href="rezervari.html" class="module-btn"><i class="bi bi-ticket-perforated"></i> Rezervări & Bilete</a>
+  <a href="membri.html" class="module-btn"><i class="bi bi-person-badge"></i> Membri & Abonamente</a>
+  <a href="clienti.html" class="module-btn"><i class="bi bi-people"></i> Clienți</a>
+  <a href="vanzari.html" class="module-btn"><i class="bi bi-cart-check"></i> POS & Vânzări</a>
+  <a href="event.html" class="module-btn"><i class="bi bi-calendar-event"></i> Evenimente & Show-uri</a>
+  <a href="timer.html" class="module-btn"><i class="bi bi-joystick"></i>Timer Joaca</a>
+  <a href="mentenanta.html" class="module-btn"><i class="bi bi-tools"></i> Mentenanță</a>
+  <a href="siguranta.html" class="module-btn"><i class="bi bi-shield-check"></i> Siguranță & Incidente</a>
+  <a href="inventar.html" class="module-btn"><i class="bi bi-box-seam"></i> Inventar</a>
+  <a href="furnizori.html" class="module-btn"><i class="bi bi-truck"></i> Furnizori</a>
+  <a href="#" class="module-btn"><i class="bi bi-gear"></i> Setări</a>
+  </div>
+
+  <div class="content">
+    <h1 class="mb-2">Evenimente & Show-uri</h1>
+
+    <!-- Toolbar -->
+    <div class="toolbar panel d-flex flex-wrap align-items-center mb-3">
+      <button class="btn btn-primary btn-sm" onclick="openEventModal()"><i class="bi bi-plus-circle"></i> Eveniment nou</button>
+      <button class="btn btn-outline-secondary btn-sm" onclick="exportEventsJSON()"><i class="bi bi-filetype-json"></i> Export JSON</button>
+      <button class="btn btn-outline-warning btn-sm" onclick="importEventsJSON()"><i class="bi bi-cloud-arrow-down"></i> Import JSON</button>
+      <div class="vr mx-2"></div>
+      <select id="viewSel" class="form-select form-select-sm" style="width:140px" onchange="renderView()">
+        <option value="list">Listă</option>
+        <option value="week">Săptămână</option>
+        <option value="month">Lună</option>
+      </select>
+      <div id="navWrap" class="d-flex align-items-center">
+        <button class="btn btn-outline-secondary btn-sm ms-2" onclick="navPrev()"><i class="bi bi-chevron-left"></i></button>
+        <button class="btn btn-outline-secondary btn-sm ms-1" onclick="navToday()">Azi</button>
+        <button class="btn btn-outline-secondary btn-sm ms-1" onclick="navNext()"><i class="bi bi-chevron-right"></i></button>
+        <div id="navLabel" class="ms-2 small text-muted"></div>
+      </div>
+      <div class="ms-auto d-flex flex-wrap align-items-center">
+        <input id="searchInput" class="form-control form-control-sm" placeholder="Caută titlu/scenă/artist" oninput="renderView()" style="min-width:220px" />
+        <select id="typeFilter" class="form-select form-select-sm" onchange="renderView()"><option value="">Tip: toate</option><option>Show</option><option>Concert</option><option>Parada</option><option>Meet&greet</option><option>Night Show</option></select>
+        <select id="stageFilter" class="form-select form-select-sm" onchange="renderView()"><option value="">Scenă: toate</option><option>Main</option><option>Outdoor</option><option>Indoor</option></select>
+        <select id="statusFilter" class="form-select form-select-sm" onchange="renderView()"><option value="">Status: toate</option><option>Draft</option><option>Published</option><option>Paused</option><option>Closed</option></select>
+      </div>
+    </div>
+
+    <!-- KPIs -->
+    <div class="row g-3 mb-3">
+      <div class="col-md-3"><div class="kpi-card"><h6>Evenimente azi</h6><h2 id="kpiToday">0</h2></div></div>
+      <div class="col-md-3"><div class="kpi-card"><h6>Bilete vândute</h6><h2 id="kpiTickets">0</h2></div></div>
+      <div class="col-md-3"><div class="kpi-card"><h6>Ocupare medie</h6><h2 id="kpiOcc">0%</h2></div></div>
+      <div class="col-md-3"><div class="kpi-card"><h6>Venit total</h6><h2 id="kpiRevenue">0 RON</h2></div></div>
+    </div>
+
+    <!-- View container -->
+    <div id="viewContainer"></div>
+  </div>
+
+  <!-- ========== MODALS ========== -->
+  <!-- Add/Edit Event -->
+  <div class="modal fade" id="eventModal" tabindex="-1">
+    <div class="modal-dialog modal-lg"><div class="modal-content">
+      <form id="eventForm" onsubmit="saveEvent(event)">
+        <div class="modal-header"><h5 class="modal-title" id="eventTitle">Eveniment nou</h5></div>
+        <div class="modal-body row g-3">
+          <input type="hidden" id="evtId" />
+          <div class="col-md-6"><label class="form-label">Titlu</label><input id="evtTitle" class="form-control" required></div>
+          <div class="col-md-3"><label class="form-label">Tip</label>
+            <select id="evtType" class="form-select"><option>Show</option><option>Concert</option><option>Parada</option><option>Meet&greet</option><option>Night Show</option></select>
+          </div>
+          <div class="col-md-3"><label class="form-label">Scenă</label>
+            <select id="evtStage" class="form-select"><option>Main</option><option>Outdoor</option><option>Indoor</option></select>
+          </div>
+          <div class="col-md-6"><label class="form-label">Început</label><input id="evtStart" type="datetime-local" class="form-control" required></div>
+          <div class="col-md-6"><label class="form-label">Sfârșit</label><input id="evtEnd" type="datetime-local" class="form-control" required></div>
+          <div class="col-12"><label class="form-label">Note</label><textarea id="evtNotes" class="form-control" rows="2" placeholder="Detalii, plan B, etc."></textarea></div>
+          <div class="col-md-4"><label class="form-label">Repetă săptămânal (0=nu)</label><input id="evtRepeat" type="number" class="form-control" min="0" max="26" value="0"></div>
+          <div class="col-md-4"><label class="form-label">Status</label><select id="evtStatus" class="form-select"><option>Draft</option><option>Published</option><option>Paused</option><option>Closed</option></select></div>
+          <div class="col-md-4"><label class="form-label">Template zone implicite</label>
+            <select id="evtZoneTpl" class="form-select"><option value="std">Standard/VIP</option><option value="full">General/VIP/Family</option><option value="empty">Fără zone</option></select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-primary" type="submit">Salvează</button>
+          <button class="btn btn-secondary" data-bs-dismiss="modal" type="button">Închide</button>
+        </div>
+      </form>
+    </div></div>
+  </div>
+
+  <!-- Zones / Pricing -->
+  <div class="modal fade" id="zonesModal" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title">Zone & Prețuri</h5></div>
+      <div class="modal-body">
+        <table class="table table-sm align-middle">
+          <thead class="table-light"><tr><th>Nume</th><th>Capacitate</th><th>Preț</th><th>Vândute</th><th></th></tr></thead>
+          <tbody id="zonesTable"></tbody>
+        </table>
+        <div class="d-flex gap-2">
+          <input id="zName" class="form-control form-control-sm" placeholder="Nume zonă">
+          <input id="zCap" type="number" class="form-control form-control-sm" placeholder="Cap" min="0" value="100">
+          <input id="zPrice" type="number" class="form-control form-control-sm" placeholder="Preț" min="0" value="60">
+          <button class="btn btn-sm btn-outline-primary" onclick="addZone()">Adaugă</button>
+        </div>
+        <hr/>
+        <div class="row g-2">
+          <div class="col-6"><label class="form-label">Trigger dinamic (sold/cap)</label><input id="dynThresh" type="number" class="form-control form-control-sm" min="0" max="1" step="0.05" value="0.8"></div>
+          <div class="col-6"><label class="form-label">Majorare (%)</label><input id="dynBump" type="number" class="form-control form-control-sm" min="0" value="10"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary btn-sm" onclick="saveZones()">Salvează</button>
+        <button class="btn btn-secondary btn-sm" data-bs-dismiss="modal" type="button">Închide</button>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- Performers -->
+  <div class="modal fade" id="perfModal" tabindex="-1">
+    <div class="modal-dialog modal-lg"><div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title">Performeri & Rider</h5></div>
+      <div class="modal-body">
+        <table class="table table-sm">
+          <thead class="table-light"><tr><th>Nume</th><th>Fee</th><th>Rider</th><th></th></tr></thead>
+          <tbody id="perfTable"></tbody>
+        </table>
+        <div class="row g-2">
+          <div class="col-md-4"><input id="pName" class="form-control form-control-sm" placeholder="Nume"></div>
+          <div class="col-md-3"><input id="pFee" type="number" class="form-control form-control-sm" placeholder="Fee" value="3000"></div>
+          <div class="col-md-5"><input id="pRider" class="form-control form-control-sm" placeholder="Rider tehnic"></div>
+        </div>
+        <div class="mt-2"><button class="btn btn-sm btn-outline-primary" onclick="addPerf()">Adaugă</button></div>
+      </div>
+      <div class="modal-footer"><button class="btn btn-secondary btn-sm" data-bs-dismiss="modal" type="button">Închide</button></div>
+    </div></div>
+  </div>
+
+  <!-- Costs -->
+  <div class="modal fade" id="costsModal" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title">Costuri eveniment</h5></div>
+      <div class="modal-body">
+        <table class="table table-sm"><thead class="table-light"><tr><th>Nume</th><th>Suma</th><th></th></tr></thead><tbody id="costsTable"></tbody></table>
+        <div class="d-flex gap-2">
+          <input id="cName" class="form-control form-control-sm" placeholder="Nume cost">
+          <input id="cAmt" type="number" class="form-control form-control-sm" placeholder="Suma" value="500">
+          <button class="btn btn-sm btn-outline-primary" onclick="addCost()">Adaugă</button>
+        </div>
+      </div>
+      <div class="modal-footer"><button class="btn btn-secondary btn-sm" data-bs-dismiss="modal" type="button">Închide</button></div>
+    </div></div>
+  </div>
+
+  <!-- Staff -->
+  <div class="modal fade" id="staffModal" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title">Echipă & Headcount</h5></div>
+      <div class="modal-body row g-2">
+        <div class="col-6"><label class="form-label">Security</label><input id="stSec" type="number" class="form-control form-control-sm" value="4"></div>
+        <div class="col-6"><label class="form-label">Ticketing</label><input id="stTick" type="number" class="form-control form-control-sm" value="2"></div>
+        <div class="col-6"><label class="form-label">Tech</label><input id="stTech" type="number" class="form-control form-control-sm" value="3"></div>
+        <div class="col-6"><label class="form-label">Cleaning</label><input id="stClean" type="number" class="form-control form-control-sm" value="2"></div>
+      </div>
+      <div class="modal-footer"><button class="btn btn-primary btn-sm" onclick="saveStaff()">Salvează</button><button class="btn btn-secondary btn-sm" data-bs-dismiss="modal" type="button">Închide</button></div>
+    </div></div>
+  </div>
+
+  <!-- Resources -->
+  <div class="modal fade" id="resModal" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title">Resurse & Echipamente</h5></div>
+      <div class="modal-body">
+        <div class="mb-2 small text-muted">Separă prin virgulă. Ex: Stage A, Laser Kit, Mixer 32ch</div>
+        <input id="resInput" class="form-control" placeholder="Resurse">
+      </div>
+      <div class="modal-footer"><button class="btn btn-primary btn-sm" onclick="saveResources()">Salvează</button><button class="btn btn-secondary btn-sm" data-bs-dismiss="modal" type="button">Închide</button></div>
+    </div></div>
+  </div>
+
+  <!-- Guests / Check-in -->
+  <div class="modal fade" id="guestsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg"><div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title">Invitați & Check-in</h5></div>
+      <div class="modal-body">
+        <div class="row g-2 align-items-end">
+          <div class="col-md-3"><label class="form-label">Nume</label><input id="gName" class="form-control form-control-sm"></div>
+          <div class="col-md-3"><label class="form-label">CNP</label><input id="gCnp" class="form-control form-control-sm"></div>
+          <div class="col-md-2"><label class="form-label">Zonă</label><input id="gZone" class="form-control form-control-sm" placeholder="VIP/General"></div>
+          <div class="col-md-2"><label class="form-label">Cod</label><input id="gCode" class="form-control form-control-sm" placeholder="auto"></div>
+          <div class="col-md-2"><button class="btn btn-sm btn-outline-primary w-100" onclick="addGuest()">Adaugă</button></div>
+        </div>
+        <div class="d-flex mt-2">
+          <input id="scanGuest" class="form-control form-control-sm me-2" placeholder="Scanează cod (E-...)" onkeydown="guestScanKey(event)">
+          <button class="btn btn-sm btn-success" onclick="scanGuestNow()"><i class="bi bi-qr-code-scan"></i> Check-in</button>
+          <button class="btn btn-sm btn-outline-secondary ms-2" onclick="exportGuestsCSV()"><i class="bi bi-filetype-csv"></i> Export CSV</button>
+        </div>
+        <div class="table-responsive mt-2" style="max-height:320px;overflow:auto;">
+          <table class="table table-sm table-hover align-middle">
+            <thead class="table-light"><tr><th>Nume</th><th>CNP</th><th>Zonă</th><th>Cod</th><th>Status</th><th></th></tr></thead>
+            <tbody id="guestsTable"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer"><button class="btn btn-secondary btn-sm" data-bs-dismiss="modal" type="button">Închide</button></div>
+    </div></div>
+  </div>
+
+  <!-- Tasks -->
+  <div class="modal fade" id="tasksModal" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title">Tasking</h5></div>
+      <div class="modal-body">
+        <div class="input-group input-group-sm mb-2">
+          <span class="input-group-text">Task</span>
+          <input id="tText" class="form-control" placeholder="ex: Test sound">
+        </div>
+        <div class="input-group input-group-sm mb-2">
+          <span class="input-group-text">Responsabil</span>
+          <input id="tOwner" class="form-control" placeholder="Tech/Security/Ticketing">
+        </div>
+        <div class="input-group input-group-sm mb-2">
+          <span class="input-group-text">Due</span>
+          <input id="tDue" type="date" class="form-control">
+        </div>
+        <button class="btn btn-sm btn-outline-primary" onclick="addTask()">Adaugă task</button>
+        <hr/>
+        <table class="table table-sm"><thead class="table-light"><tr><th>Task</th><th>Owner</th><th>Due</th><th>Status</th><th></th></tr></thead><tbody id="tasksTable"></tbody></table>
+      </div>
+      <div class="modal-footer"><button class="btn btn-secondary btn-sm" data-bs-dismiss="modal" type="button">Închide</button></div>
+    </div></div>
+  </div>
+
+  <!-- Report -->
+  <div class="modal fade" id="reportModal" tabindex="-1">
+    <div class="modal-dialog modal-lg"><div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title">Raport eveniment</h5></div>
+      <div class="modal-body" id="reportBody"></div>
+      <div class="modal-footer"><button class="btn btn-secondary btn-sm" data-bs-dismiss="modal" type="button">Închide</button></div>
+    </div></div>
+  </div>
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    // ====== DATA ======
+    const EVT_KEY = 'eventsDB_v1';
+    const POS_KEY = 'posDB_v1';
+    const RESV_KEY = 'reservationsDB';
+
+    const DEFAULT = ()=>({ events: [] });
+    function loadDB(){ try{ return { ...DEFAULT(), ...(JSON.parse(localStorage.getItem(EVT_KEY))||{}) }; }catch{ return DEFAULT(); } }
+    let DB = loadDB();
+    function persist(){ localStorage.setItem(EVT_KEY, JSON.stringify(DB)); renderAll(); }
+
+    let currentDate = new Date();
+
+    // ====== HELPERS ======
+    const fmtDate = d => new Date(d).toISOString().slice(0,10);
+    const fmtDT = d => new Date(d).toLocaleString();
+    const dayStart = d => { const x=new Date(d); x.setHours(0,0,0,0); return x; };
+    const dayEnd = d => { const x=new Date(d); x.setHours(23,59,59,999); return x; };
+    const addDays = (d,n)=>{ const x=new Date(d); x.setDate(x.getDate()+n); return x; };
+
+    // ====== KPIs ======
+    function renderKPIs(){
+      const todayISO = fmtDate(new Date());
+      const today = DB.events.filter(e=> fmtDate(e.start)===todayISO);
+      let tickets=0, cap=0, rev=0;
+      DB.events.forEach(e=>{
+        (e.zones||[]).forEach(z=>{ tickets+=z.sold||0; cap+=z.cap||0; rev += (z.sold||0)*(z.price||0); });
+      });
+      const occ = cap? Math.round((tickets/cap)*100) : 0;
+      document.getElementById('kpiToday').textContent = today.length;
+      document.getElementById('kpiTickets').textContent = tickets;
+      document.getElementById('kpiOcc').textContent = occ+"%";
+      document.getElementById('kpiRevenue').textContent = rev+" RON";
+    }
+
+    // ====== FILTERS ======
+    function matchesFilters(e){
+      const q = document.getElementById('searchInput').value.toLowerCase();
+      const tf = document.getElementById('typeFilter').value;
+      const sf = document.getElementById('stageFilter').value;
+      const st = document.getElementById('statusFilter').value;
+      let ok = true;
+      if(q){ const artists=(e.performers||[]).map(p=>p.name.toLowerCase()).join(' ');
+        ok = (e.title.toLowerCase().includes(q) || (e.stage||'').toLowerCase().includes(q) || artists.includes(q)); }
+      if(ok && tf) ok = e.type===tf;
+      if(ok && sf) ok = e.stage===sf;
+      if(ok && st) ok = e.status===st;
+      return ok;
+    }
+
+    // ====== VIEWS ======
+    function renderView(){
+      const v = document.getElementById('viewSel').value;
+      if(v==='list') renderList();
+      else if(v==='week') renderWeek();
+      else renderMonth();
+    }
+
+    function renderList(){
+      const wrap=document.getElementById('viewContainer');
+      const rows = DB.events.slice().sort((a,b)=> new Date(a.start)-new Date(b.start)).filter(matchesFilters);
+      let html = `<div class='panel'>
+        <div class='table-responsive'>
+        <table class='table table-sm table-hover align-middle'>
+          <thead class='table-light'>
+            <tr><th>Titlu</th><th>Tip</th><th>Scenă</th><th>Start</th><th>End</th><th>Status</th><th>Ocupare</th><th></th></tr>
+          </thead><tbody>`;
+      rows.forEach(e=>{
+        const cap = (e.zones||[]).reduce((a,b)=>a+(b.cap||0),0);
+        const sold = (e.zones||[]).reduce((a,b)=>a+(b.sold||0),0);
+        const occ = cap? Math.round(sold*100/cap):0;
+        const badge = e.status==='Published'?'success':(e.status==='Draft'?'secondary':(e.status==='Paused'?'warning':'dark'));
+        html += `<tr>
+          <td><strong>${e.title}</strong></br><span class='small text-muted'>${e.notes||''}</span></td>
+          <td>${e.type}</td><td>${e.stage}</td>
+          <td>${fmtDT(e.start)}</td><td>${fmtDT(e.end)}</td>
+          <td><span class='badge bg-${badge} pill'>${e.status}</span></td>
+          <td>${sold}/${cap} (${occ}%)</td>
+          <td class='text-end'>${actionButtons(e.id)}</td>
+        </tr>`;
+      });
+      html += `</tbody></table></div></div>`;
+      wrap.innerHTML = html;
+      document.getElementById('navLabel').textContent = '';
+    }
+
+    function renderWeek(){
+      const wrap=document.getElementById('viewContainer');
+      const start = addDays(currentDate, -((currentDate.getDay()+6)%7)); // Monday
+      let html = `<div class='panel'><div class='calendar-grid'>`;
+      for(let i=0;i<7;i++){
+        const d = addDays(start,i);
+        const label = d.toLocaleDateString('ro-RO',{weekday:'short',day:'2-digit',month:'2-digit'});
+        html += `<div class='cal-cell'><div class='cal-date'>${label}</div>`;
+        DB.events.filter(matchesFilters).filter(e=>{
+          const sd = dayStart(e.start), ed = dayEnd(e.end);
+          return d>=sd && d<=ed;
+        }).forEach(e=>{
+          html += `<span class='evt-chip' title='${e.title} @ ${e.stage}'>${e.title} • ${e.stage}</span>`;
+        });
+        html += `</div>`;
+      }
+      html += `</div></div>`;
+      wrap.innerHTML = html;
+      const end = addDays(start,6);
+      document.getElementById('navLabel').textContent = `${fmtDate(start)} – ${fmtDate(end)}`;
+    }
+
+    function renderMonth(){
+      const wrap=document.getElementById('viewContainer');
+      const y=currentDate.getFullYear(), m=currentDate.getMonth();
+      const first = new Date(y,m,1); const start = addDays(first, -((first.getDay()+6)%7));
+      let html = `<div class='panel'><div class='calendar-grid'>`;
+      for(let i=0;i<42;i++){
+        const d = addDays(start,i);
+        const muted = d.getMonth()!==m? 'text-muted':'';
+        html += `<div class='cal-cell'><div class='cal-date ${muted}'>${d.getDate()}</div>`;
+        DB.events.filter(matchesFilters).filter(e=> fmtDate(e.start)===fmtDate(d)).forEach(e=>{
+          html += `<span class='evt-chip' title='${e.title}'>${e.title} • ${e.stage}</span>`;
+        });
+        html += `</div>`;
+      }
+      html += `</div></div>`;
+      wrap.innerHTML = html;
+      document.getElementById('navLabel').textContent = currentDate.toLocaleDateString('ro-RO',{month:'long',year:'numeric'});
+    }
+
+    function navPrev(){ const v=viewSel.value; currentDate = v==='month'? addDays(new Date(currentDate),-28): addDays(new Date(currentDate), -7); renderView(); }
+    function navNext(){ const v=viewSel.value; currentDate = v==='month'? addDays(new Date(currentDate),+28): addDays(new Date(currentDate), +7); renderView(); }
+    function navToday(){ currentDate = new Date(); renderView(); }
+
+    // ====== ACTION BUTTONS ======
+    function actionButtons(id){
+      return `
+        <div class='btn-group btn-group-sm'>
+          <button class='btn btn-outline-primary' title='Editează' onclick='openEventModal(${id})'><i class="bi bi-pencil"></i></button>
+          <button class='btn btn-outline-secondary' title='Zone' onclick='openZones(${id})'><i class="bi bi-grid-3x3-gap"></i></button>
+          <button class='btn btn-outline-secondary' title='Performeri' onclick='openPerf(${id})'><i class="bi bi-music-note-beamed"></i></button>
+          <button class='btn btn-outline-secondary' title='Costuri' onclick='openCosts(${id})'><i class="bi bi-cash"></i></button>
+          <button class='btn btn-outline-secondary' title='Staff' onclick='openStaff(${id})'><i class="bi bi-people"></i></button>
+          <button class='btn btn-outline-secondary' title='Resurse' onclick='openRes(${id})'><i class="bi bi-box-seam"></i></button>
+          <button class='btn btn-outline-secondary' title='Guests' onclick='openGuests(${id})'><i class="bi bi-person-check"></i></button>
+          <button class='btn btn-outline-secondary' title='Tasks' onclick='openTasks(${id})'><i class="bi bi-list-task"></i></button>
+          <button class='btn btn-outline-dark' title='POS' onclick='ensurePOSItems(${id})'><i class="bi bi-cart-check"></i></button>
+          <button class='btn btn-outline-dark' title='Duplicate' onclick='duplicateEvent(${id})'><i class="bi bi-files"></i></button>
+          <button class='btn btn-outline-success' title='Publică/Pauzează' onclick='togglePublish(${id})'><i class="bi bi-broadcast"></i></button>
+          <button class='btn btn-outline-info' title='Raport' onclick='openReport(${id})'><i class="bi bi-graph-up"></i></button>
+          <button class='btn btn-outline-danger' title='Șterge' onclick='deleteEvent(${id})'><i class="bi bi-trash"></i></button>
+        </div>`;
+    }
+
+    // ====== CRUD EVENT ======
+    function openEventModal(id){
+      const form = document.getElementById('eventForm'); form.reset();
+      document.getElementById('eventTitle').textContent = id? 'Editează eveniment' : 'Eveniment nou';
+      document.getElementById('evtId').value = id||'';
+      if(id){ const e=DB.events.find(x=>x.id===id); if(!e) return; evtTitle.value=e.title; evtType.value=e.type; evtStage.value=e.stage; evtStart.value = new Date(e.start).toISOString().slice(0,16); evtEnd.value = new Date(e.end).toISOString().slice(0,16); evtNotes.value = e.notes||''; evtStatus.value=e.status||'Draft'; evtRepeat.value=0; }
+      else { evtStatus.value='Draft'; evtRepeat.value=0; evtStart.value = new Date().toISOString().slice(0,16); evtEnd.value = new Date(new Date().getTime()+90*60000).toISOString().slice(0,16); }
+      new bootstrap.Modal(document.getElementById('eventModal')).show();
+    }
+
+    function saveEvent(ev){ ev.preventDefault();
+      const id = document.getElementById('evtId').value ? +document.getElementById('evtId').value : Date.now();
+      const obj = {
+        id,
+        title: evtTitle.value.trim(),
+        type: evtType.value,
+        stage: evtStage.value,
+        start: new Date(evtStart.value).toISOString(),
+        end: new Date(evtEnd.value).toISOString(),
+        status: evtStatus.value,
+        notes: evtNotes.value.trim(),
+        zones: [], dynamic:{thresh:+dynThresh?.value||0.8, bump:+dynBump?.value||10},
+        performers: [], costs: [], staff:{security:4,ticketing:2,tech:3,cleaning:2}, resources:[], guests:[], tasks:[], audit:[{t:new Date().toLocaleString(), action:'created'}]
+      };
+      const tpl = document.getElementById('evtZoneTpl').value;
+      if(!document.getElementById('evtId').value){
+        if(tpl==='std') obj.zones=[{name:'Standard',cap:400,price:60,sold:0},{name:'VIP',cap:100,price:120,sold:0}];
+        if(tpl==='full') obj.zones=[{name:'General',cap:500,price:50,sold:0},{name:'VIP',cap:120,price:120,sold:0},{name:'Family',cap:80,price:90,sold:0}];
+      }
+      const idx=DB.events.findIndex(x=>x.id===id);
+      if(idx>=0){ obj.zones = DB.events[idx].zones||obj.zones; obj.performers=DB.events[idx].performers||[]; obj.costs=DB.events[idx].costs||[]; obj.staff=DB.events[idx].staff||obj.staff; obj.resources=DB.events[idx].resources||[]; obj.guests=DB.events[idx].guests||[]; obj.tasks=DB.events[idx].tasks||[]; obj.audit = (DB.events[idx].audit||[]).concat({t:new Date().toLocaleString(), action:'edited'}); DB.events[idx]=obj; }
+      else { DB.events.unshift(obj);
+        const r = +evtRepeat.value||0; if(r>0){ for(let i=1;i<=r;i++){ const copy={...obj, id: Date.now()+i, start:new Date(new Date(obj.start).getTime()+i*7*86400000).toISOString(), end:new Date(new Date(obj.end).getTime()+i*7*86400000).toISOString(), audit:[{t:new Date().toLocaleString(), action:'repeated'}]}; DB.events.push(copy); } }
+      }
+      persist(); bootstrap.Modal.getInstance(document.getElementById('eventModal')).hide();
+    }
+
+    function deleteEvent(id){ if(!confirm('Ștergi evenimentul?')) return; DB.events = DB.events.filter(x=>x.id!==id); persist(); }
+    function duplicateEvent(id){ const e=DB.events.find(x=>x.id===id); if(!e) return; const c={...JSON.parse(JSON.stringify(e)), id:Date.now(), title:e.title+' (copy)', audit:(e.audit||[]).concat({t:new Date().toLocaleString(),action:'duplicated'})}; DB.events.unshift(c); persist(); }
+    function togglePublish(id){ const e=DB.events.find(x=>x.id===id); if(!e) return; e.status = e.status==='Published'?'Paused':'Published'; persist(); }
+
+    // ====== ZONES ======
+    let Z_EVT=null;
+    function openZones(id){ Z_EVT = DB.events.find(x=>x.id===id); if(!Z_EVT) return; renderZonesTable(); dynThresh.value = (Z_EVT.dynamic?.thresh)||0.8; dynBump.value=(Z_EVT.dynamic?.bump)||10; new bootstrap.Modal(document.getElementById('zonesModal')).show(); }
+    function renderZonesTable(){ const tb=document.getElementById('zonesTable'); tb.innerHTML=''; (Z_EVT.zones||[]).forEach((z,i)=>{ const tr=document.createElement('tr'); tr.innerHTML=`<td><input class='form-control form-control-sm' value='${z.name}' data-i='${i}' data-k='name' oninput='editZone(this)'></td>
+        <td><input type='number' class='form-control form-control-sm' value='${z.cap||0}' data-i='${i}' data-k='cap' oninput='editZone(this)'></td>
+        <td><input type='number' class='form-control form-control-sm' value='${z.price||0}' data-i='${i}' data-k='price' oninput='editZone(this)'></td>
+        <td>${z.sold||0}</td>
+        <td class='text-end'><button class='btn btn-sm btn-outline-secondary' onclick='manualSell(${i})'>Vânzare manuală</button> <button class='btn btn-sm btn-outline-danger' onclick='delZone(${i})'>Șterge</button></td>`; tb.appendChild(tr); }); }
+    function editZone(inp){ const i=+inp.dataset.i, k=inp.dataset.k; let v=inp.value; if(k!=='name') v=+v; Z_EVT.zones[i][k]=v; }
+    function addZone(){ if(!Z_EVT.zones) Z_EVT.zones=[]; Z_EVT.zones.push({name:zName.value.trim()||'Zona',cap:+zCap.value||0,price:+zPrice.value||0,sold:0}); renderZonesTable(); }
+    function delZone(i){ Z_EVT.zones.splice(i,1); renderZonesTable(); }
+    function manualSell(i){ // add ticket(s) without POS
+      const qty = 1; const z=Z_EVT.zones[i]; if(!z) return; if(z.sold+qty>z.cap) { alert('Capacitate depășită'); return; }
+      z.sold += qty; // dynamic pricing check
+      const ratio = z.cap? (z.sold/z.cap):0; const th=(Z_EVT.dynamic?.thresh)||0.8; const bump=(Z_EVT.dynamic?.bump)||10;
+      if(ratio>=th && !z.bumped){ z.price = Math.round(z.price*(1+bump/100)); z.bumped=true; }
+      persist(); renderZonesTable();
+    }
+    function saveZones(){ if(!Z_EVT) return; Z_EVT.dynamic={thresh:+dynThresh.value||0.8,bump:+dynBump.value||10}; persist(); bootstrap.Modal.getInstance(document.getElementById('zonesModal')).hide(); }
+
+    // ====== PERFORMERS ======
+    function openPerf(id){ const e=DB.events.find(x=>x.id===id); if(!e) return; perfModal.dataset.id=id; renderPerf(e); new bootstrap.Modal(document.getElementById('perfModal')).show(); }
+    function renderPerf(e){ const tb=document.getElementById('perfTable'); tb.innerHTML=''; (e.performers||[]).forEach((p,i)=>{ const tr=document.createElement('tr'); tr.innerHTML=`<td><input class='form-control form-control-sm' value='${p.name}' oninput='updPerf(${e.id},${i},"name",this.value)'></td><td><input type='number' class='form-control form-control-sm' value='${p.fee||0}' oninput='updPerf(${e.id},${i},"fee",this.value)'></td><td><input class='form-control form-control-sm' value='${p.rider||""}' oninput='updPerf(${e.id},${i},"rider",this.value)'></td><td class='text-end'><button class='btn btn-sm btn-outline-danger' onclick='delPerf(${e.id},${i})'>Șterge</button></td>`; tb.appendChild(tr); }); }
+    function addPerf(){ const id=+perfModal.dataset.id; const e=DB.events.find(x=>x.id===id); if(!e) return; if(!e.performers) e.performers=[]; e.performers.push({name:pName.value.trim()||'Artist', fee:+pFee.value||0, rider:pRider.value.trim()}); persist(); renderPerf(e); }
+    function updPerf(id,i,k,v){ const e=DB.events.find(x=>x.id===id); if(!e) return; if(k==='fee') v=+v; e.performers[i][k]=v; persist(); }
+    function delPerf(id,i){ const e=DB.events.find(x=>x.id===id); if(!e) return; e.performers.splice(i,1); persist(); renderPerf(e); }
+
+    // ====== COSTS ======
+    function openCosts(id){ const e=DB.events.find(x=>x.id===id); if(!e) return; costsModal.dataset.id=id; renderCosts(e); new bootstrap.Modal(document.getElementById('costsModal')).show(); }
+    function renderCosts(e){ const tb=document.getElementById('costsTable'); tb.innerHTML=''; (e.costs||[]).forEach((c,i)=>{ const tr=document.createElement('tr'); tr.innerHTML=`<td><input class='form-control form-control-sm' value='${c.name}' oninput='updCost(${e.id},${i},"name",this.value)'></td><td><input type='number' class='form-control form-control-sm' value='${c.amount||0}' oninput='updCost(${e.id},${i},"amount",this.value)'></td><td class='text-end'><button class='btn btn-sm btn-outline-danger' onclick='delCost(${e.id},${i})'>Șterge</button></td>`; tb.appendChild(tr); }); }
+    function addCost(){ const id=+costsModal.dataset.id; const e=DB.events.find(x=>x.id===id); if(!e) return; if(!e.costs) e.costs=[]; e.costs.push({name:cName.value.trim()||'Cost',amount:+cAmt.value||0}); persist(); renderCosts(e); }
+    function updCost(id,i,k,v){ const e=DB.events.find(x=>x.id===id); if(!e) return; if(k==='amount') v=+v; e.costs[i][k]=v; persist(); }
+    function delCost(id,i){ const e=DB.events.find(x=>x.id===id); if(!e) return; e.costs.splice(i,1); persist(); renderCosts(e); }
+
+    // ====== STAFF ======
+    let ST_EVT=null; function openStaff(id){ ST_EVT=DB.events.find(x=>x.id===id); if(!ST_EVT) return; stSec.value=ST_EVT.staff?.security||4; stTick.value=ST_EVT.staff?.ticketing||2; stTech.value=ST_EVT.staff?.tech||3; stClean.value=ST_EVT.staff?.cleaning||2; new bootstrap.Modal(document.getElementById('staffModal')).show(); }
+    function saveStaff(){ if(!ST_EVT) return; ST_EVT.staff={security:+stSec.value||0,ticketing:+stTick.value||0,tech:+stTech.value||0,cleaning:+stClean.value||0}; persist(); bootstrap.Modal.getInstance(document.getElementById('staffModal')).hide(); }
+
+    // ====== RESOURCES ======
+    let R_EVT=null; function openRes(id){ R_EVT=DB.events.find(x=>x.id===id); if(!R_EVT) return; resInput.value=(R_EVT.resources||[]).join(', '); new bootstrap.Modal(document.getElementById('resModal')).show(); }
+    function saveResources(){ if(!R_EVT) return; R_EVT.resources = resInput.value.split(',').map(s=>s.trim()).filter(Boolean); persist(); bootstrap.Modal.getInstance(document.getElementById('resModal')).hide(); }
+
+    // ====== GUESTS & CHECK-IN ======
+    let G_EVT=null; function openGuests(id){ G_EVT=DB.events.find(x=>x.id===id); if(!G_EVT) return; renderGuests(); new bootstrap.Modal(document.getElementById('guestsModal')).show(); }
+    function renderGuests(){ const tb=document.getElementById('guestsTable'); tb.innerHTML=''; (G_EVT.guests||[]).forEach((g,i)=>{ const b=g.checked? 'success':'secondary'; const t=g.checked? 'Checked':'Pending'; const tr=document.createElement('tr'); tr.innerHTML=`<td>${g.name}</td><td>${g.cnp||''}</td><td>${g.zone||''}</td><td class='text-mono'>${g.code}</td><td><span class='badge bg-${b} pill'>${t}</span></td><td class='text-end'><button class='btn btn-sm btn-outline-success' onclick='toggleCheck(${i})'>Check</button> <button class='btn btn-sm btn-outline-danger' onclick='delGuest(${i})'>Șterge</button></td>`; tb.appendChild(tr); }); }
+    function genGuestCode(){ return 'E-'+Math.random().toString(36).slice(2,10).toUpperCase(); }
+    function addGuest(){ if(!G_EVT.guests) G_EVT.guests=[]; const code = gCode.value.trim()||genGuestCode(); G_EVT.guests.push({name:gName.value.trim()||'Invitat', cnp:gCnp.value.trim()||'', zone:gZone.value.trim()||'', code, checked:false}); gName.value=gCnp.value=gZone.value=gCode.value=''; persist(); renderGuests(); }
+    function toggleCheck(i){ G_EVT.guests[i].checked = !G_EVT.guests[i].checked; persist(); renderGuests(); }
+    function delGuest(i){ G_EVT.guests.splice(i,1); persist(); renderGuests(); }
+    function guestScanKey(e){ if(e.key==='Enter') scanGuestNow(); }
+    function scanGuestNow(){ const code=scanGuest.value.trim(); scanGuest.value=''; const g=(G_EVT.guests||[]).find(x=>x.code===code); if(!g) { alert('Cod invalid'); return; } g.checked=true; persist(); renderGuests(); }
+    function exportGuestsCSV(){ const rows=["Nume,CNP,Zonă,Cod,Status"].concat((G_EVT.guests||[]).map(g=>`${g.name},${g.cnp||''},${g.zone||''},${g.code},${g.checked?'Checked':'Pending'}`)); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([rows.join('\n')],{type:'text/csv'})); a.download='guests.csv'; a.click(); }
+
+    // ====== TASKS ======
+    let T_EVT=null; function openTasks(id){ T_EVT=DB.events.find(x=>x.id===id); if(!T_EVT) return; renderTasks(); new bootstrap.Modal(document.getElementById('tasksModal')).show(); }
+    function renderTasks(){ const tb=document.getElementById('tasksTable'); tb.innerHTML=''; (T_EVT.tasks||[]).forEach((t,i)=>{ const b=t.done?'success':'secondary'; const tr=document.createElement('tr'); tr.innerHTML=`<td>${t.txt}</td><td>${t.owner||''}</td><td>${t.due||''}</td><td><span class='badge bg-${b} pill'>${t.done?'Done':'Open'}</span></td><td class='text-end'><button class='btn btn-sm btn-outline-success' onclick='toggleTask(${i})'>✔</button> <button class='btn btn-sm btn-outline-danger' onclick='delTask(${i})'>Șterge</button></td>`; tb.appendChild(tr); }); }
+    function addTask(){ if(!T_EVT.tasks) T_EVT.tasks=[]; T_EVT.tasks.push({id:Date.now(), txt:tText.value.trim()||'Task', owner:tOwner.value.trim()||'', due:tDue.value||'', done:false}); tText.value=tOwner.value=''; tDue.value=''; persist(); renderTasks(); }
+    function toggleTask(i){ T_EVT.tasks[i].done = !T_EVT.tasks[i].done; persist(); renderTasks(); }
+    function delTask(i){ T_EVT.tasks.splice(i,1); persist(); renderTasks(); }
+
+    // ====== POS INTEGRATION ======
+    function ensurePOSItems(id){ const e=DB.events.find(x=>x.id===id); if(!e) return; let POS; try{ POS = JSON.parse(localStorage.getItem(POS_KEY)) || {}; }catch{ POS = {}; }
+      POS.products = POS.products||[];
+      (e.zones||[]).forEach(z=>{
+        const code = `EVT-${id}-${z.name.toUpperCase()}`.replace(/[^A-Z0-9\-]/g,'-');
+        if(!POS.products.find(p=>p.code===code)){
+          POS.products.unshift({ id: Date.now()+Math.floor(Math.random()*1000), code, name: `${e.title} • ${z.name}`, cat:'Tickets', price:z.price||0, vat:9, stock: z.cap||0, minStock:0, active:true, allowNegStock:false });
+        }
+      });
+      localStorage.setItem(POS_KEY, JSON.stringify(POS));
+      alert('Produse de bilete generate/actualizate în POS. Deschide POS pentru vânzare.');
+    }
+
+    // ====== REPORT ======
+    function openReport(id){ const e=DB.events.find(x=>x.id===id); if(!e) return; const cap=(e.zones||[]).reduce((a,b)=>a+(b.cap||0),0); const sold=(e.zones||[]).reduce((a,b)=>a+(b.sold||0),0); const rev=(e.zones||[]).reduce((a,b)=>a+(b.sold||0)*(b.price||0),0); const cost=(e.costs||[]).reduce((a,b)=>a+(+b.amount||0),0) + (e.performers||[]).reduce((a,b)=>a+(+b.fee||0),0); const profit=rev-cost; const occ=cap? Math.round(sold*100/cap):0; let html=`<div class='row g-2'>
+      <div class='col-md-3'><div class='kpi-card'><h6>Bilete</h6><h2>${sold}/${cap}</h2></div></div>
+      <div class='col-md-3'><div class='kpi-card'><h6>Ocupare</h6><h2>${occ}%</h2></div></div>
+      <div class='col-md-3'><div class='kpi-card'><h6>Venit</h6><h2>${rev} RON</h2></div></div>
+      <div class='col-md-3'><div class='kpi-card'><h6>Profit</h6><h2>${profit} RON</h2></div></div>
+    </div>`;
+      html += `<h5 class='mt-3'>Zone</h5><table class='table table-sm'><thead class='table-light'><tr><th>Nume</th><th>Cap</th><th>Vândute</th><th>Preț</th></tr></thead><tbody>${(e.zones||[]).map(z=>`<tr><td>${z.name}</td><td>${z.cap||0}</td><td>${z.sold||0}</td><td>${z.price||0}</td></tr>`).join('')}</tbody></table>`;
+      html += `<h6>Costuri & Fee artiști</h6><ul class='mb-2'>${(e.costs||[]).map(c=>`<li>${c.name}: ${c.amount} RON</li>`).join('')}${(e.performers||[]).map(p=>`<li>${p.name} (fee ${p.fee} RON)</li>`).join('')}</ul>`;
+      html += `<h6>Audit</h6><ul class='small text-muted'>${(e.audit||[]).map(a=>`<li>${a.t}: ${a.action}</li>`).join('')}</ul>`;
+      document.getElementById('reportBody').innerHTML = html; new bootstrap.Modal(document.getElementById('reportModal')).show();
+    }
+
+    // ====== EXPORT / IMPORT ======
+    function exportEventsJSON(){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(DB)],{type:'application/json'})); a.download='events.json'; a.click(); }
+    function importEventsJSON(){ const i=document.createElement('input'); i.type='file'; i.accept='.json'; i.onchange=e=>{ const r=new FileReader(); r.onload=()=>{ try{ DB={...DEFAULT(), ...JSON.parse(r.result)}; persist(); }catch{ alert('Fișier invalid'); } }; r.readAsText(e.target.files[0]); }; i.click(); }
+
+    // ====== RENDER ROOT ======
+    function renderAll(){ renderKPIs(); renderView(); }
+
+    document.addEventListener('DOMContentLoaded',()=>{
+      // Seed demo if empty
+      if(DB.events.length===0){
+        const now=new Date(); const e1={ id:Date.now(), title:'Night Show', type:'Night Show', stage:'Main', start:new Date(now.getFullYear(),now.getMonth(),now.getDate(),20,0).toISOString(), end:new Date(now.getFullYear(),now.getMonth(),now.getDate(),21,30).toISOString(), status:'Published', notes:'Outdoor; Plan B indoor', zones:[{name:'General',cap:400,price:60,sold:120},{name:'VIP',cap:100,price:120,sold:40}], dynamic:{thresh:0.8,bump:10}, performers:[{name:'DJ Nova',fee:3000,rider:'Mixer 32ch'}], costs:[{name:'Lights',amount:800}], staff:{security:6,ticketing:3,tech:4,cleaning:2}, resources:['Stage A','Laser Kit'], guests:[], tasks:[{id:1,txt:'Test sound',owner:'Tech',due:fmtDate(now),done:false}], audit:[{t:new Date().toLocaleString(),action:'seed'}] };
+        DB.events.push(e1);
+      }
+      renderAll();
+    });
+  </script>
+</body>
+</html>

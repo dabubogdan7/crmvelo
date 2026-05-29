@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8" />
+  <title>Velocity Park CRM – Setări</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" />
+  <style>
+    body{background:#eceff1;font-family:'Segoe UI',sans-serif}
+    .sidebar{height:100vh;width:260px;background:#2f3640;position:fixed;top:0;left:0;padding-top:20px}
+    .sidebar h4{color:#dcdde1;padding:0 20px;margin-bottom:20px;font-weight:600}
+    .module-btn{display:flex;align-items:center;gap:.5rem;padding:12px 20px;margin:5px 10px;border-radius:8px;color:#dcdde1;text-decoration:none;font-weight:500}
+    .module-btn:hover{background:#353b48;color:#fff}
+    .content{margin-left:280px;padding:24px}
+    .panel{background:#fff;border-radius:12px;padding:14px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+    .kpi-card{background:#fff;border-radius:12px;padding:18px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+    .toolbar .btn,.toolbar .form-control,.toolbar .form-select{margin:4px}
+    .small-muted{font-size:.9rem;color:#6c757d}
+    @media (max-width: 992px){ .content{margin-left:0;padding:16px} .sidebar{position:static;height:auto;width:100%} }
+  </style>
+</head>
+<body>
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <h4>Velocity Park</h4>
+  <a href="dashboard.html" class="module-btn"><i class="bi bi-speedometer2"></i> Dashboard & KPIs</a>
+  <a href="rezervari.html" class="module-btn"><i class="bi bi-ticket-perforated"></i> Rezervări & Bilete</a>
+  <a href="membri.html" class="module-btn"><i class="bi bi-person-badge"></i> Membri & Abonamente</a>
+  <a href="clienti.html" class="module-btn"><i class="bi bi-people"></i> Clienți</a>
+  <a href="vanzari.html" class="module-btn"><i class="bi bi-cart-check"></i> POS & Vânzări</a>
+  <a href="event.html" class="module-btn"><i class="bi bi-calendar-event"></i> Evenimente & Show-uri</a>
+  <a href="timer.html" class="module-btn"><i class="bi bi-joystick"></i>Timer Joaca</a>
+  <a href="mentenanta.html" class="module-btn"><i class="bi bi-tools"></i> Mentenanță</a>
+  <a href="siguranta.html" class="module-btn"><i class="bi bi-shield-check"></i> Siguranță & Incidente</a>
+  <a href="inventar.html" class="module-btn"><i class="bi bi-box-seam"></i> Inventar</a>
+  <a href="furnizori.html" class="module-btn"><i class="bi bi-truck"></i> Furnizori</a>
+  <a href="#" class="module-btn"><i class="bi bi-gear"></i> Setări</a>
+  </div>
+
+  <div class="content">
+    <h1 class="mb-3">Setări</h1>
+
+    <!-- Toolbar -->
+    <div class="toolbar panel d-flex flex-wrap align-items-center mb-3">
+      <button class="btn btn-primary btn-sm" onclick="saveAll()"><i class="bi bi-save2"></i> Salvează toate</button>
+      <button class="btn btn-outline-secondary btn-sm" onclick="exportSettings()"><i class="bi bi-filetype-json"></i> Export</button>
+      <button class="btn btn-outline-warning btn-sm" onclick="importSettings()"><i class="bi bi-cloud-arrow-down"></i> Import</button>
+      <div class="vr mx-2"></div>
+      <button class="btn btn-outline-dark btn-sm" onclick="backupAll()"><i class="bi bi-archive"></i> Backup ALL</button>
+      <button class="btn btn-outline-dark btn-sm" onclick="restoreAll()"><i class="bi bi-upload"></i> Restore ALL</button>
+      <button class="btn btn-outline-danger btn-sm" onclick="resetLocal()"><i class="bi bi-trash3"></i> Reset LocalStorage</button>
+      <span class="ms-auto small text-muted">Versiune: <span id="ver"></span></span>
+    </div>
+
+    <div class="panel">
+      <ul class="nav nav-tabs" id="settingsTabs" role="tablist">
+        <li class="nav-item" role="presentation"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabCompany" type="button">Companie</button></li>
+        <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabPrefs" type="button">Preferințe</button></li>
+        <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabSecurity" type="button">Securitate</button></li>
+        <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabIntegr" type="button">Integrare</button></li>
+        <li class="nav-item" role="presentation"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabSystem" type="button">Sistem</button></li>
+      </ul>
+      <div class="tab-content p-3">
+        <!-- Companie -->
+        <div class="tab-pane fade show active" id="tabCompany">
+          <div class="row g-3">
+            <div class="col-md-6"><label class="form-label">Nume firmă</label><input id="cName" class="form-control" placeholder="Velocity Park" required></div>
+            <div class="col-md-6"><label class="form-label">Logo (nume fișier / URL)</label><input id="cLogo" class="form-control" placeholder="logo.png"></div>
+            <div class="col-md-6"><label class="form-label">Email</label><input id="cEmail" type="email" class="form-control" placeholder="office@exemplu.ro"></div>
+            <div class="col-md-6"><label class="form-label">Telefon</label><input id="cPhone" class="form-control" placeholder="07xx xxx xxx"></div>
+            <div class="col-12"><label class="form-label">Adresă</label><input id="cAddr" class="form-control" placeholder="Str. ..."></div>
+          </div>
+          <div class="mt-3 d-flex gap-2"><button class="btn btn-primary btn-sm" onclick="saveCompany()">Salvează</button><span class="small-muted" id="cSaved"></span></div>
+        </div>
+        <!-- Preferințe -->
+        <div class="tab-pane fade" id="tabPrefs">
+          <div class="row g-3">
+            <div class="col-md-4"><label class="form-label">Limbă</label><select id="pLang" class="form-select"><option>Română</option><option>English</option></select></div>
+            <div class="col-md-4"><label class="form-label">Temă</label><select id="pTheme" class="form-select"><option value="grey">Gri</option><option value="light">Light</option><option value="dark">Dark</option></select></div>
+            <div class="col-md-4"><label class="form-label">Monedă</label><select id="pCurr" class="form-select"><option>RON</option><option>EUR</option><option>USD</option></select></div>
+            <div class="col-md-4"><div class="form-check form-switch mt-4"><input class="form-check-input" type="checkbox" id="pSound"><label class="form-check-label" for="pSound">Sunete activ</label></div></div>
+            <div class="col-md-8"><label class="form-label">Tema sunet</label><select id="pSoundTheme" class="form-select"><option value="beep">Beep</option><option value="chime">Chime</option><option value="siren">Sirenă</option></select></div>
+          </div>
+          <div class="mt-3 d-flex gap-2"><button class="btn btn-primary btn-sm" onclick="savePrefs()">Salvează</button><span class="small-muted" id="pSaved"></span></div>
+        </div>
+        <!-- Securitate -->
+        <div class="tab-pane fade" id="tabSecurity">
+          <div class="row g-3">
+            <div class="col-md-6"><label class="form-label">Parolă admin (nouă)</label><input id="sPass" type="password" class="form-control" autocomplete="new-password"></div>
+            <div class="col-md-6"><label class="form-label">Confirmare parolă</label><input id="sPass2" type="password" class="form-control" autocomplete="new-password"></div>
+            <div class="col-md-4"><div class="form-check form-switch mt-4"><input class="form-check-input" type="checkbox" id="s2FA"><label class="form-check-label" for="s2FA">2FA activ (mock)</label></div></div>
+            <div class="col-md-8"><label class="form-label">Întrebare securitate</label><input id="sQ" class="form-control" placeholder="Numele primei atracții preferate"></div>
+          </div>
+          <div class="mt-3 d-flex gap-2"><button class="btn btn-primary btn-sm" onclick="saveSecurity()">Salvează</button><span class="small-muted" id="sSaved"></span></div>
+        </div>
+        <!-- Integrare -->
+        <div class="tab-pane fade" id="tabIntegr">
+          <div class="row g-3">
+            <div class="col-md-6"><label class="form-label">SMTP Host</label><input id="iSMTP" class="form-control" placeholder="smtp.exemplu.ro"></div>
+            <div class="col-md-3"><label class="form-label">SMTP Port</label><input id="iPORT" type="number" class="form-control" placeholder="587"></div>
+            <div class="col-md-3"><label class="form-label">SMTP User</label><input id="iUSER" class="form-control" placeholder="noreply@exemplu.ro"></div>
+            <div class="col-md-6"><label class="form-label">Stripe API Key (mock)</label><input id="iSTRIPE" class="form-control" placeholder="sk_live_... (nu se trimite nicăieri)"></div>
+            <div class="col-md-6"><label class="form-label">URL Website / POS</label><input id="iURL" class="form-control" placeholder="https://parcultau.ro"></div>
+          </div>
+          <div class="mt-3 d-flex gap-2"><button class="btn btn-primary btn-sm" onclick="saveIntegr()">Salvează</button><span class="small-muted" id="iSaved"></span></div>
+        </div>
+        <!-- Sistem -->
+        <div class="tab-pane fade" id="tabSystem">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <div class="kpi-card">
+                <h6>Backup & Restore ALL</h6>
+                <p class="small-muted mb-2">Salvează toate datele din LocalStorage (toate modulele) într-un singur JSON.</p>
+                <button class="btn btn-outline-dark btn-sm" onclick="backupAll()"><i class="bi bi-archive"></i> Backup All</button>
+                <button class="btn btn-outline-dark btn-sm" onclick="restoreAll()"><i class="bi bi-upload"></i> Restore All</button>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="kpi-card">
+                <h6>Resetare</h6>
+                <p class="small-muted mb-2">Șterge toate cheile CRM din LocalStorage (atenție, ireversibil fără backup).</p>
+                <button class="btn btn-outline-danger btn-sm" onclick="resetLocal()"><i class="bi bi-trash3"></i> Reset</button>
+              </div>
+            </div>
+          </div>
+          <div class="mt-3"><span class="small-muted">Chei urmărite: reservationsDB, customersDB, membersDB_v1, timersDB_v1, inventoryDB_food_v1, suppliersDB_simple_v1, posDB_v1, settingsDB_v1, incidenteDB_v1 etc.</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden input for imports -->
+  <input id="fileInput" type="file" accept=".json" style="display:none" />
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    const SET_KEY = 'settingsDB_v1';
+    const VERSION = 'Velocity CRM v1.0 – 2025-08-31';
+
+    // Default structure
+    const DEF = () => ({
+      company: { name: 'Velocity Park', logo: '', email: '', phone: '', address: '' },
+      prefs: { lang: 'Română', theme: 'grey', currency: 'RON', sound: true, soundTheme: 'chime' },
+      security: { passHash: '', fa2: false, question: '' },
+      integr: { smtpHost: '', smtpPort: 587, smtpUser: '', stripeKey: '', url: '' },
+      meta: { updatedAt: new Date().toISOString(), version: VERSION }
+    });
+
+    function load(){ try{ return { ...DEF(), ...(JSON.parse(localStorage.getItem(SET_KEY)||'{}')||{}) }; }catch{ return DEF(); } }
+    let DB = load();
+
+    function save(){ DB.meta = DB.meta || {}; DB.meta.updatedAt = new Date().toISOString(); DB.meta.version = VERSION; localStorage.setItem(SET_KEY, JSON.stringify(DB)); }
+
+    function note(el, msg){ const s = document.getElementById(el); s.textContent = msg; setTimeout(()=> s.textContent = '', 2200); }
+
+    // === Save sections ===
+    function saveCompany(){ DB.company.name=cName.value.trim(); DB.company.logo=cLogo.value.trim(); DB.company.email=cEmail.value.trim(); DB.company.phone=cPhone.value.trim(); DB.company.address=cAddr.value.trim(); save(); note('cSaved','Salvat ✓'); }
+    function savePrefs(){ DB.prefs.lang=pLang.value; DB.prefs.theme=pTheme.value; DB.prefs.currency=pCurr.value; DB.prefs.sound=pSound.checked; DB.prefs.soundTheme=pSoundTheme.value; save(); note('pSaved','Salvat ✓'); }
+    function saveSecurity(){ if(sPass.value || sPass2.value){ if(sPass.value!==sPass2.value){ alert('Parolele nu coincid.'); return; } DB.security.passHash = btoa(unescape(encodeURIComponent(sPass.value))); } DB.security.fa2 = s2FA.checked; DB.security.question = sQ.value.trim(); save(); sPass.value=''; sPass2.value=''; note('sSaved','Salvat ✓'); }
+    function saveIntegr(){ DB.integr.smtpHost=iSMTP.value.trim(); DB.integr.smtpPort= +iPORT.value||587; DB.integr.smtpUser=iUSER.value.trim(); DB.integr.stripeKey=iSTRIPE.value.trim(); DB.integr.url=iURL.value.trim(); save(); note('iSaved','Salvat ✓'); }
+    function saveAll(){ saveCompany(); savePrefs(); saveSecurity(); saveIntegr(); }
+
+    // === Export/Import only settings ===
+    function exportSettings(){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(DB)],{type:'application/json'})); a.download='settings.json'; a.click(); }
+    function importSettings(){ const i=document.getElementById('fileInput'); i.onchange=e=>{ const r=new FileReader(); r.onload=()=>{ try{ DB={...DEF(), ...JSON.parse(r.result)}; save(); render(); }catch{ alert('Fișier invalid'); } }; r.readAsText(e.target.files[0]); }; i.click(); }
+
+    // === Backup/Restore ALL localStorage (scoped) ===
+    const KEYS = [ 'reservationsDB','customersDB','membersDB_v1','timersDB_v1','inventoryDB_food_v1','suppliersDB_simple_v1','posDB_v1','settingsDB_v1','incidenteDB_v1' ];
+    function backupAll(){ const dump={}; KEYS.forEach(k=> dump[k] = localStorage.getItem(k)? JSON.parse(localStorage.getItem(k)) : null); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(dump)],{type:'application/json'})); a.download='velocity_backup_all.json'; a.click(); }
+    function restoreAll(){ const i=document.getElementById('fileInput'); i.onchange=e=>{ const r=new FileReader(); r.onload=()=>{ try{ const dump=JSON.parse(r.result); Object.keys(dump).forEach(k=>{ if(dump[k]!==null) localStorage.setItem(k, JSON.stringify(dump[k])); }); // reload settings
+            DB = load(); render(); alert('Restore complet.'); }catch{ alert('Backup invalid'); } }; r.readAsText(e.target.files[0]); }; i.click(); }
+    function resetLocal(){ if(!confirm('Sigur vrei să ștergi datele locale? (fără backup nu pot fi recuperate)')) return; KEYS.forEach(k=> localStorage.removeItem(k)); DB = DEF(); save(); render(); alert('Reset efectuat.'); }
+
+    // === Render ===
+    function render(){ const S=DB; ver.textContent = S.meta?.version || VERSION; cName.value=S.company.name||''; cLogo.value=S.company.logo||''; cEmail.value=S.company.email||''; cPhone.value=S.company.phone||''; cAddr.value=S.company.address||''; pLang.value=S.prefs.lang||'Română'; pTheme.value=S.prefs.theme||'grey'; pCurr.value=S.prefs.currency||'RON'; pSound.checked=!!S.prefs.sound; pSoundTheme.value=S.prefs.soundTheme||'chime'; s2FA.checked=!!S.security.fa2; sQ.value=S.security.question||''; iSMTP.value=S.integr.smtpHost||''; iPORT.value=S.integr.smtpPort||587; iUSER.value=S.integr.smtpUser||''; iSTRIPE.value=S.integr.stripeKey||''; iURL.value=S.integr.url||''; }
+
+    document.addEventListener('DOMContentLoaded',()=>{ render(); });
+
+    // expose
+    window.saveCompany=saveCompany; window.savePrefs=savePrefs; window.saveSecurity=saveSecurity; window.saveIntegr=saveIntegr; window.saveAll=saveAll; window.exportSettings=exportSettings; window.importSettings=importSettings; window.backupAll=backupAll; window.restoreAll=restoreAll; window.resetLocal=resetLocal;
+  </script>
+</body>
+</html>
